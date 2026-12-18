@@ -1,5 +1,5 @@
 extends Node3D
-## VANTAFRONT main-menu stage: Meridian Station under a slow cinematic
+## VANTAFRONT main-menu stage: Vesper Foundry under a slow cinematic
 ## orbit. The warm neutral character accents belong to the new brand palette.
 ## Presentation only; gameplay and character logic remain untouched.
 
@@ -13,7 +13,7 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
-	var station := Maps.presentation(Maps.DEFAULT)
+	var station := Maps.presentation("foundry")
 	add_child(station)
 	RenderLayers.light_dynamic_with_baked_lights(station, Settings.video("lights") == true)
 	Settings.apply_environment(station)
