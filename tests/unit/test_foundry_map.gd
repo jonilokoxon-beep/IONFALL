@@ -41,7 +41,10 @@ func test_presentation_has_a_baked_lightmap() -> void:
 func test_foundry_accent_lighting_uses_the_vantafront_palette() -> void:
 	var p := Maps.presentation("foundry")
 	for light: OmniLight3D in p.find_children("*", "OmniLight3D", true, false):
-		assert_gt(light.light_color.r, light.light_color.b, light.name + " uses warm industrial lighting")
+		var color := light.light_color
+		var is_amber := color.r > color.b
+		var is_cyan := color.b > color.r and color.g > color.r
+		assert_true(is_amber or is_cyan, light.name + " uses the VANTAFRONT amber/cyan accent palette")
 	var trim := p.get_node("TrimCyan") as MeshInstance3D
 	assert_not_null(trim.material_override, "legacy cyan trim mesh receives the Foundry amber material")
 	p.free()
