@@ -8,7 +8,7 @@ extends SceneTree
 
 const MAP_LOOK := preload("res://tools/map_look.gd")
 ## Colour grade (ColorGrade).
-const GRADE := {"shadows": Color(-0.01, 0.025, 0.05), "highlights": Color(0.03, 0.015, -0.015), "contrast": 0.15}
+const GRADE := {"shadows": Color(0.018, 0.012, 0.004), "highlights": Color(0.045, 0.025, -0.012), "contrast": 0.2}
 const DIR := "res://maps/station/"
 const TEXEL_SIZE := 0.2  ## lightmap texel size in metres
 const Kind := StationLayout.Kind
@@ -48,8 +48,8 @@ func _init() -> void:
 	lm.bounces = 2
 	lm.shadowmask_mode = LightmapGIData.SHADOWMASK_MODE_OVERLAY
 	lm.environment_mode = LightmapGI.ENVIRONMENT_MODE_CUSTOM_COLOR
-	lm.environment_custom_color = Color(0.32, 0.38, 0.5)
-	lm.environment_custom_energy = 0.6
+	lm.environment_custom_color = Color(0.38, 0.33, 0.27)
+	lm.environment_custom_energy = 0.7
 	root.add_child(lm)
 	MAP_LOOK.finish(root, GRADE)
 	for n in root.get_children():
@@ -88,9 +88,9 @@ func _material(kind: int) -> StandardMaterial3D:
 		Kind.MODULE: return _panels(Color(0.66, 0.68, 0.72), 0.5, 0.6, 0.0)
 		Kind.PILLAR, Kind.RIB: return _panels(Color(0.62, 0.65, 0.7), 1.0, 0.5, 0.3)
 		Kind.BEAM: return _panels(Color(0.25, 0.28, 0.32), 1.0, 0.45, 0.5)
-		Kind.TRIM_CYAN: return _emissive(Color(0.35, 0.9, 1.0), 2.6)
+		Kind.TRIM_CYAN: return _emissive(Color(1.0, 0.78, 0.48), 2.2)
 		Kind.TRIM_ORANGE: return _emissive(Color(1.0, 0.6, 0.25), 3.0)
-		Kind.CORE_GLOW: return _emissive(Color(0.4, 0.92, 1.0), 6.0)
+		Kind.CORE_GLOW: return _emissive(Color(1.0, 0.42, 0.12), 5.0)
 		Kind.HAZARD:
 			var m := _panels(Color.WHITE, 1.0, 0.7, 0.0)
 			m.albedo_texture = _hazard
@@ -131,16 +131,16 @@ func _add_environment(root: Node3D) -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.3, 0.36, 0.48)
-	env.ambient_light_energy = 0.35
+	env.ambient_light_color = Color(0.38, 0.34, 0.29)
+	env.ambient_light_energy = 0.42
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX  # keeps bright cyan and orange from clipping to white
 	env.glow_enabled = true
 	env.glow_intensity = 0.8
 	env.glow_bloom = 0.0  # only emissives past glow_hdr_threshold (1.0) glow; bloom hazed the whole frame
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.25, 0.35, 0.48)
-	env.fog_density = 0.003
+	env.fog_light_color = Color(0.34, 0.30, 0.25)
+	env.fog_density = 0.0025
 	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
@@ -152,8 +152,8 @@ func _add_lights(root: Node3D) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-52.0, -35.0, 0.0)
-	sun.light_energy = 1.25
-	sun.light_color = Color(1.0, 0.96, 0.9)
+	sun.light_energy = 1.2
+	sun.light_color = Color(1.0, 0.9, 0.76)
 	sun.light_bake_mode = Light3D.BAKE_DYNAMIC
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30.0
@@ -164,9 +164,9 @@ func _add_lights(root: Node3D) -> void:
 		var omni := OmniLight3D.new()
 		omni.name = "Accent%d" % i
 		omni.position = l[0]
-		omni.light_color = l[1]
-		omni.light_energy = l[2]
+		omni.light_color = Color(1.0, 0.42, 0.12) if l[1].b > l[1].r else l[1]
+		omni.light_energy = l[2] * 0.8
 		omni.omni_range = l[3]
-		omni.light_bake_mode = Light3D.BAKE_STATIC
+		omni.light_bake_mode = Light3D.BAKE_DYNAMIC
 		root.add_child(omni)
 		i += 1
