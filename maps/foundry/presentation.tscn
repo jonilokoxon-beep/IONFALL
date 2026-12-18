@@ -68,8 +68,8 @@ fog_sky_affect = 0.0
 metadata/layout_hash = "e9e8f1b667024a8f4a5793803e78605cca2b8270f56c85d11dd87339820fb8e9"
 metadata/grade = {
 "contrast": 0.18,
-"highlights": Color(0.03, 0.01, -0.02, 1),
-"shadows": Color(0.02, 0, 0.03, 1)
+"highlights": Color(0.045, 0.012, -0.018, 1),
+"shadows": Color(0.008, 0.002, 0.0, 1)
 }
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1706322031]
