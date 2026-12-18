@@ -119,10 +119,10 @@ jobs:
       # Builds are ~280 MB, so they're kept only for manual runs; every push
       # still builds and checks them.
       - name: Upload builds
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/ionfall-custom')
         uses: actions/upload-artifact@v7
         with:
-          name: ionfall-${{ github.run_number }}-desktop
+          name: vantafront-${{ github.run_number }}-desktop
           path: build/
           retention-days: 3  # ~280 MB per run; 14 days hit the storage quota in M4
 
@@ -205,10 +205,10 @@ jobs:
           retention-days: 1
 
       - name: Upload builds
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/ionfall-custom')
         uses: actions/upload-artifact@v7
         with:
-          name: ionfall-${{ github.run_number }}-android
+          name: vantafront-${{ github.run_number }}-android
           path: build/android/
           retention-days: 3
 
