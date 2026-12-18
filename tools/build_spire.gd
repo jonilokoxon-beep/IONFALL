@@ -25,10 +25,10 @@ const MAPS := {
 	},
 	"foundry": {
 		"layout": preload("res://maps/foundry/foundry_layout.gd"), "dir": "res://maps/foundry/", "root": "FoundryPresentation",
-		"grade": {"shadows": Color(0.02, 0.0, 0.03), "highlights": Color(0.03, 0.01, -0.02), "contrast": 0.18},
-		"ambient": Color(0.4, 0.38, 0.4), "ambient_energy": 1.0, "fog": Color(0.45, 0.3, 0.24), "fog_density": 0.005,
-		"sun_rotation": Vector3(-38.0, 60.0, 0.0), "sun_color": Color(1.0, 0.84, 0.68), "sun_energy": 1.45,
-		"lightmap_color": Color(0.44, 0.4, 0.42), "lightmap_energy": 1.15, "glow": Color(1.0, 0.42, 0.1),
+		"grade": {"shadows": Color(0.025, 0.008, 0.002), "highlights": Color(0.055, 0.018, -0.025), "contrast": 0.22},
+		"ambient": Color(0.42, 0.30, 0.23), "ambient_energy": 0.9, "fog": Color(0.48, 0.24, 0.13), "fog_density": 0.004,
+		"sun_rotation": Vector3(-38.0, 60.0, 0.0), "sun_color": Color(1.0, 0.76, 0.58), "sun_energy": 1.35,
+		"lightmap_color": Color(0.42, 0.31, 0.25), "lightmap_energy": 1.0, "glow": Color(1.0, 0.34, 0.09),
 		"sky": {"space_color": Color(0.03, 0.012, 0.012), "nebula_color": Color(0.32, 0.1, 0.06),
 				"planet_color": Color(0.5, 0.18, 0.08), "rim_color": Color(1.0, 0.55, 0.25)},
 	},
@@ -160,7 +160,7 @@ func _box_material(kind: int) -> StandardMaterial3D:
 		Kind.SLAB: return _panels(Color(0.2, 0.22, 0.26), 0.5, 0.6, 0.4)
 		Kind.WALL: return _panels(Color(0.18, 0.2, 0.24), 0.5, 0.6, 0.4)
 		Kind.COVER: return _panels(Color(0.3, 0.34, 0.4), 1.0, 0.55, 0.3)
-		Kind.TRIM_CYAN: return _emissive(Color(0.35, 0.9, 1.0), 2.6)
+		Kind.TRIM_CYAN: return _emissive(Color(1.0, 0.34, 0.1), 2.8) if _map.root == "FoundryPresentation" else _emissive(Color(0.35, 0.9, 1.0), 2.6)
 		Kind.TRIM_ORANGE: return _emissive(Color(1.0, 0.6, 0.25), 3.0)
 		Kind.SPIRE_GLOW: return _emissive(_map.glow, 6.0)
 	return StandardMaterial3D.new()
@@ -233,9 +233,13 @@ func _add_lights(root: Node3D) -> void:
 		var omni := OmniLight3D.new()
 		omni.name = "Accent%d" % i
 		omni.position = l[0]
-		omni.light_color = l[1]
-		omni.light_energy = l[2]
+		var foundry_accent := _map.root == "FoundryPresentation"
+		var source_color: Color = l[1]
+		if foundry_accent and source_color.b > source_color.r:
+			source_color = Color(1.0, 0.32, 0.1)
+		omni.light_color = source_color
+		omni.light_energy = l[2] * (0.7 if foundry_accent else 1.0)
 		omni.omni_range = l[3]
-		omni.light_bake_mode = Light3D.BAKE_STATIC
+		omni.light_bake_mode = Light3D.BAKE_DYNAMIC if foundry_accent else Light3D.BAKE_STATIC
 		root.add_child(omni)
 		i += 1
