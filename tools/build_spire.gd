@@ -160,7 +160,7 @@ func _box_material(kind: int) -> StandardMaterial3D:
 		Kind.SLAB: return _panels(Color(0.2, 0.22, 0.26), 0.5, 0.6, 0.4)
 		Kind.WALL: return _panels(Color(0.18, 0.2, 0.24), 0.5, 0.6, 0.4)
 		Kind.COVER: return _panels(Color(0.3, 0.34, 0.4), 1.0, 0.55, 0.3)
-		Kind.TRIM_CYAN: return _emissive(Color(1.0, 0.34, 0.1), 2.8) if _map.root == "FoundryPresentation" else _emissive(Color(0.35, 0.9, 1.0), 2.6)
+		Kind.TRIM_CYAN: return _emissive(Color(1.0, 0.34, 0.1), 2.8) if _map.root == "FoundryPresentation" else _emissive(Color(0.58, 0.82, 1.0), 2.2) if _map.root == "SpirePresentation" else _emissive(Color(0.35, 0.9, 1.0), 2.6)
 		Kind.TRIM_ORANGE: return _emissive(Color(1.0, 0.6, 0.25), 3.0)
 		Kind.SPIRE_GLOW: return _emissive(_map.glow, 6.0)
 	return StandardMaterial3D.new()
