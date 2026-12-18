@@ -20,9 +20,8 @@ env:
   ANDROID_BUILD_TOOLS: "36.1.0"
   ANDROID_NDK: "29.0.14206865"
 
-# Pull requests run `test` only. After merging (main), on v* tags and by hand,
-# the desktop/web and Android builds run in parallel once the tests pass;
-# a v* tag then drafts its GitHub release from both (`release`).
+# Pull requests run tests only. The VANTAFRONT branch also exports desktop/web and Android
+# builds after tests pass. Version tags create a draft VANTAFRONT release.
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -64,7 +63,7 @@ jobs:
 
       - name: Export desktop and web builds
         env:
-          IONFALL_BUILD_NUMBER: "0"
+          VANTAFRONT_BUILD_NUMBER: "0"
         run: |
           set -euo pipefail
           export_preset() {
@@ -73,8 +72,8 @@ jobs:
             timeout 900 godot --headless --export-$4 "$1" "$5" 2>&1 | tee export.log
             if grep -q "ERROR" export.log; then echo "::error::export of $1 logged errors"; exit 1; fi
           }
-          export_preset "Linux" linux x86_64 release build/linux/ionfall.x86_64
-          export_preset "Windows" windows x86_64 release build/windows/IONFALL.exe
+          export_preset "Linux" linux x86_64 release build/linux/vantafront.x86_64
+          export_preset "Windows" windows x86_64 release build/windows/VANTAFRONT.exe
           export_preset "Web" web wasm32 release build/web/index.html
           # The desktop builds ship the native extension; the web build doesn't.
           test -f build/linux/libionfall_native.linux.template_release.x86_64.so
@@ -88,12 +87,12 @@ jobs:
           set -euo pipefail
           for map in station spire foundry; do
             for mode in ffa tdm ctf waves; do
-              timeout 60 build/linux/ionfall.x86_64 --headless -- --server --map $map --mode $mode --no-discovery --smoke-test 2>&1 | tee smoke.log
+              timeout 60 build/linux/vantafront.x86_64 --headless -- --server --map $map --mode $mode --no-discovery --smoke-test 2>&1 | tee smoke.log
               grep -q "native rewind on" smoke.log
             done
           done
           # The scripted fight gives the same events with and without it.
-          timeout 300 build/linux/ionfall.x86_64 --headless -- --native-parity 2>&1 | tee parity.log
+          timeout 300 build/linux/vantafront.x86_64 --headless -- --native-parity 2>&1 | tee parity.log
           grep -q "NATIVE_PARITY OK" parity.log
 
       - name: Package for the release
@@ -102,7 +101,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           for p in linux windows web; do
-            (cd build/$p && zip -qr "$GITHUB_WORKSPACE/dist/ionfall-$VERSION-$p.zip" .)
+            (cd build/$p && zip -qr "$GITHUB_WORKSPACE/dist/vantafront-$VERSION-$p.zip" .)
           done
 
       # Release files pass to the `release` job as artifacts, which it deletes
@@ -183,15 +182,15 @@ jobs:
           fi
           python3 tools/write_build_info.py --platform android --arch arm64 --config $CONFIG
           mkdir -p build/android
-          timeout 1800 godot --headless --install-android-build-template --export-$CONFIG "Android" build/android/ionfall.apk 2>&1 | tee export.log
+          timeout 1800 godot --headless --install-android-build-template --export-$CONFIG "Android" build/android/VANTAFRONT.apk 2>&1 | tee export.log
           if grep -q "ERROR" export.log; then echo "::error::Android export logged errors"; exit 1; fi
           rm -f "$RUNNER_TEMP/upload.jks"
-          test -f build/android/ionfall.apk
-          unzip -l build/android/ionfall.apk | grep -q "lib/arm64-v8a/libionfall_native"
-          bash tools/check_16kb.sh build/android/ionfall.apk
+          test -f build/android/VANTAFRONT.apk
+          unzip -l build/android/VANTAFRONT.apk | grep -q "lib/arm64-v8a/libionfall_native"
+          bash tools/check_16kb.sh build/android/VANTAFRONT.apk
           if [ "$CONFIG" = release ]; then
             mkdir -p dist
-            cp build/android/ionfall.apk "dist/ionfall-$VERSION-android-arm64.apk"
+            cp build/android/VANTAFRONT.apk "dist/vantafront-$VERSION-android-arm64.apk"
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "::warning::No Android upload key secrets: the release has no APK"
           fi
@@ -254,7 +253,7 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" "$D"/* --clobber
           else
             sed "s/{{VERSION}}/$VERSION/g" docs/release/notes-template.md > "$RUNNER_TEMP/notes.md"
-            gh release create "$GITHUB_REF_NAME" --draft --verify-tag ${PRERELEASE:-} --title "IONFALL $VERSION" \
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag ${PRERELEASE:-} --title "VANTAFRONT $VERSION" \
               --notes-file "$RUNNER_TEMP/notes.md" --generate-notes "$D"/*
           fi
 
