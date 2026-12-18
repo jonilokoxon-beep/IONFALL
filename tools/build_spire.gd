@@ -18,10 +18,10 @@ const BOX_KINDS := [Kind.SLAB, Kind.WALL, Kind.COVER, Kind.TRIM_CYAN, Kind.TRIM_
 const MAPS := {
 	"spire": {
 		"layout": preload("res://maps/spire/spire_layout.gd"), "dir": "res://maps/spire/", "root": "SpirePresentation",
-		"grade": {"shadows": Color(0.02, 0.0, 0.06), "highlights": Color(-0.01, 0.025, 0.04), "contrast": 0.2},
-		"ambient": Color(0.32, 0.37, 0.48), "ambient_energy": 0.9, "fog": Color(0.25, 0.33, 0.46), "fog_density": 0.004,
-		"sun_rotation": Vector3(-48.0, -30.0, 0.0), "sun_color": Color(1.0, 0.95, 0.88), "sun_energy": 1.3,
-		"lightmap_color": Color(0.34, 0.38, 0.5), "lightmap_energy": 1.1, "glow": Color(0.4, 0.92, 1.0),
+		"grade": {"shadows": Color(0.008, 0.018, 0.035), "highlights": Color(0.025, 0.045, 0.06), "contrast": 0.22},
+		"ambient": Color(0.24, 0.31, 0.39), "ambient_energy": 0.82, "fog": Color(0.20, 0.29, 0.38), "fog_density": 0.0035,
+		"sun_rotation": Vector3(-48.0, -30.0, 0.0), "sun_color": Color(0.82, 0.9, 1.0), "sun_energy": 1.25,
+		"lightmap_color": Color(0.28, 0.34, 0.42), "lightmap_energy": 1.0, "glow": Color(0.62, 0.82, 1.0),
 	},
 	"foundry": {
 		"layout": preload("res://maps/foundry/foundry_layout.gd"), "dir": "res://maps/foundry/", "root": "FoundryPresentation",
@@ -233,13 +233,16 @@ func _add_lights(root: Node3D) -> void:
 		var omni := OmniLight3D.new()
 		omni.name = "Accent%d" % i
 		omni.position = l[0]
-		var foundry_accent := _map.root == "FoundryPresentation"
+		var map_id := str(_map.root)
 		var source_color: Color = l[1]
-		if foundry_accent and source_color.b > source_color.r:
-			source_color = Color(1.0, 0.32, 0.1)
+		if source_color.b > source_color.r:
+			if map_id == "FoundryPresentation":
+				source_color = Color(1.0, 0.32, 0.1)
+			elif map_id == "SpirePresentation":
+				source_color = Color(0.58, 0.82, 1.0)
 		omni.light_color = source_color
-		omni.light_energy = l[2] * (0.7 if foundry_accent else 1.0)
+		omni.light_energy = l[2] * (0.7 if map_id == "FoundryPresentation" else 0.85 if map_id == "SpirePresentation" else 1.0)
 		omni.omni_range = l[3]
-		omni.light_bake_mode = Light3D.BAKE_DYNAMIC if foundry_accent else Light3D.BAKE_STATIC
+		omni.light_bake_mode = Light3D.BAKE_DYNAMIC if map_id in ["FoundryPresentation", "SpirePresentation"] else Light3D.BAKE_STATIC
 		root.add_child(omni)
 		i += 1
