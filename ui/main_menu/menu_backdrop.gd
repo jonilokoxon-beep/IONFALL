@@ -1,9 +1,10 @@
 extends Node3D
-## Main-menu backdrop: Meridian Station (baked lighting) under a slow
-## orbiting camera, with a few characters running laps. Presentation only.
+## VANTAFRONT main-menu stage: Meridian Station under a slow cinematic
+## orbit. The warm neutral character accents belong to the new brand palette.
+## Presentation only; gameplay and character logic remain untouched.
 
 const RUNNERS := 4
-const COLORS := [Color(0.31, 0.89, 1.0), Color(1.0, 0.6, 0.24), Color(0.36, 0.95, 0.63), Color(0.85, 0.5, 1.0)]
+const COLORS := [Color(1.0, 0.48, 0.18), Color(0.92, 0.86, 0.76), Color(0.48, 0.49, 0.5), Color(0.72, 0.29, 0.16)]
 
 var _camera := Camera3D.new()
 var _runners: Array[PlayerVisual] = []
@@ -24,7 +25,7 @@ func _ready() -> void:
 			RenderLayers.light_dynamic_with_baked_lights(station, Settings.video("lights") == true)
 			for light in station.find_children("*", "DirectionalLight3D", true, false):
 				(light as DirectionalLight3D).shadow_enabled = Settings.video("shadows"))
-	_camera.fov = 62.0
+	_camera.fov = 58.0
 	_camera.current = true
 	add_child(_camera)
 	for i in RUNNERS:
@@ -42,8 +43,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	# Camera: a slow half-height orbit around the ion core.
-	var a := _time * 0.045
-	_camera.position = Vector3(sin(a) * 23.0, 8.5 + sin(_time * 0.11) * 0.8, cos(a) * 17.0)
+	var a := _time * 0.032
+	_camera.position = Vector3(sin(a) * 21.0, 7.8 + sin(_time * 0.09) * 0.55, cos(a) * 16.0)
 	# Aim right of the core so it sits beside the menu column, not under it.
 	var right := Vector3(cos(a), 0.0, -sin(a))
 	_camera.look_at(Vector3(0.0, 2.0, 0.0) - right * 6.0)
