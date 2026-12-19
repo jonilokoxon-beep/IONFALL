@@ -28,8 +28,6 @@ func test_presentation_is_built_from_the_current_layout() -> void:
 		if state.get_node_property_name(0, i) == "metadata/layout_hash":
 			built = state.get_node_property_value(0, i)
 	assert_eq(built, SpireLayout.layout_hash(), "rebuild with tools/build_spire.sh after layout changes")
-undefined
-
 func test_presentation_has_a_baked_lightmap() -> void:
 	var p := Maps.presentation("spire")
 	var lm: LightmapGI = p.find_children("*", "LightmapGI", true, false)[0]

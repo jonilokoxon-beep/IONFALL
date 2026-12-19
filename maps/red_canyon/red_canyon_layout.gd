@@ -1,6 +1,6 @@
 class_name RedCanyonLayout
 extends RefCounted
-## RED CANYON: large outdoor desert combat arena, 128 x 96 m.
+## RED CANYON: large outdoor desert combat arena, 132 x 100 m.
 ## Collision and presentation use this single layout source. This map intentionally
 ## uses mantle-height mesas instead of adding a new ramp movement system.
 
