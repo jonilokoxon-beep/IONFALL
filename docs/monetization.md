@@ -1,30 +1,33 @@
 # VANTAFRONT Free-to-Play Monetization — implementation status
 
-## Implemented (Phase 1 foundation)
-- Independent catalog module at `monetization/cosmetic_store.gd`.
-- Store preview screen at `ui/store/store_screen.tscn` and `store_screen.gd`.
-- Sample cosmetic categories: soldier/armor appearance, weapon camo, emblem, player title.
-- Catalog entries explicitly flag `cosmetic_only`; no combat stats or gameplay perks.
-- Purchase button is disabled and the UI clearly says purchases are offline.
-- No fake transactions, sales totals, premium-currency balance, or successful payment messaging.
-- Unit tests cover cosmetic-only catalog, unknown item handling, and purchase-disabled state.
+## Phase 1 — offline storefront foundation
 
-## Existing local profile
-The project already has local XP/levels and cosmetic unlock logic in `core/profile_data.gd` and `core/unlocks.gd`. These remain untouched. This storefront is currently a separate screen foundation and is not yet wired into the main menu or live character/weapon preview.
+- Independent cosmetic catalog at `monetization/cosmetic_store.gd`.
+- Store screen is accessible from the shopping-cart icon in the main menu.
+- Catalog supports category filtering and text search.
+- Item details show cosmetic type, rarity, description and display price.
+- Sample categories include soldier/armor appearance, weapon camo, emblem and player title.
+- All catalog entries are marked `cosmetic_only`; no combat stats or gameplay perks.
+- Purchase control remains disabled. Prices are display metadata only.
+- No fake transactions, real-money checkout, premium-currency balance, or successful-payment messaging.
 
-## Not enabled / requires further work
-- Secure account identity and server-authoritative inventory.
-- Backend database and transaction ledger.
-- Real-money payment provider integration, webhook signature validation, idempotency and refund handling.
-- Premium currency purchase and server-side balance.
-- Online battle-pass season, missions, XP/reward persistence and premium track.
-- Founder bundle purchase/limited availability enforcement.
-- Admin catalog/season/promotion dashboard and real sales analytics.
-- Equip-to-render integration for every cosmetic slot.
-- Platform/store compliance, privacy policy, age-appropriate purchase flows and regional tax/consumer requirements.
+## Existing local progression
 
-## Security architecture recommendation
-Keep the client as presentation only. A backend should authenticate the player, return owned inventory and balance, create a pending purchase, and confirm it only after a trusted payment-provider server notification. Every transaction needs a unique provider/order ID and idempotent processing. Never put payment secrets in the game build. Do not trust client-reported balance, ownership, battle-pass level or payment status.
+The project already has local XP/levels and unlock logic in `core/profile_data.gd` and `core/unlocks.gd`. The existing character, color and primary-weapon customization in `ui/main_menu/customize_view.gd` is preserved. Store cosmetics are not yet connected to those live render slots.
+
+## Next implementation stages
+
+1. Inventory ownership and equip persistence, with a clear local/offline limitation until accounts exist.
+2. Connect compatible cosmetic slots to the live character/weapon preview and match rendering.
+3. Secure account identity, server-authoritative inventory, wallet and transaction ledger.
+4. Payment-provider integration with server-side verification, idempotency and refund handling.
+5. Online battle pass, missions, season persistence, Founder Pack enforcement and admin tools.
+6. Platform/store compliance, privacy policy, age-appropriate purchase flows and regional tax/consumer requirements.
+
+## Security boundary
+
+The client is presentation only. A backend must authenticate the player, return owned inventory and balance, create pending purchases, and confirm them only after a trusted payment-provider server notification. Never put payment secrets in the game build. Never trust client-reported balance, ownership, progression or payment status.
 
 ## Current status
-Catalog and offline storefront preview only. Real-money purchases are NOT enabled. No backend or payment provider is connected.
+
+The storefront now has catalog browsing, category filters, search and item details. Inventory/equip persistence, live cosmetic rendering, backend, battle pass and real-money payments are not implemented. Real-money purchases are NOT enabled.
