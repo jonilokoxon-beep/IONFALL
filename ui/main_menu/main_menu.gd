@@ -154,6 +154,10 @@ func _build_home() -> void:
 	top.alignment = BoxContainer.ALIGNMENT_END
 	column.add_child(top)
 	top.add_child(_player_card())
+	var store := MenuKit.icon_button("shopping-cart", "", func() -> void: get_tree().change_scene_to_file("res://ui/store/store_screen.tscn"))
+	store.set_meta("ui_key", "MENU_STORE")
+	store.tooltip_text = "MENU_STORE"
+	top.add_child(store)
 	var settings := MenuKit.icon_button("gear", "", _settings.open)
 	settings.set_meta("ui_key", "MENU_SETTINGS")
 	settings.tooltip_text = "MENU_SETTINGS"
