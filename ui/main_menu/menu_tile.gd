@@ -115,10 +115,10 @@ func _draw() -> void:
 		MenuKit.draw_icon(self, icon_kind, at, icon_size, Color(accent.lerp(Color.WHITE, lit * 0.4), dim))
 
 
-## The largest font size up to `preferred` (down to 70% of it) at which
+## The largest font size up to `preferred` (down to 55% of it) at which
 ## `text` fits `width`; longer (translated) text then clips at that size.
 static func _fit(font: Font, text: String, width: float, preferred: int) -> int:
 	var fs := preferred
-	while fs > roundi(preferred * 0.7) and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+	while fs > roundi(preferred * 0.55) and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
 		fs -= 1
 	return fs

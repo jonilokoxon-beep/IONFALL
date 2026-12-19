@@ -159,6 +159,13 @@ static func draw_icon(ci: CanvasItem, kind: String, center: Vector2, s: float, c
 				var t := TAU * i / 32.0
 				pts.append(center + Vector2(cos(t) * h * 0.4, sin(t) * h * 0.9))
 			ci.draw_polyline(pts, c, w, true)
+		"store", "shopping-cart":  # a cart: handle, basket and two wheels
+			ci.draw_polyline(PackedVector2Array([center + Vector2(-h, -h * 0.8), center + Vector2(-h * 0.6, -h * 0.8),
+					center + Vector2(-h * 0.3, h * 0.35), center + Vector2(h * 0.7, h * 0.35)]), c, w, true)
+			ci.draw_polyline(PackedVector2Array([center + Vector2(-h * 0.5, -h * 0.4), center + Vector2(h, -h * 0.4),
+					center + Vector2(h * 0.7, h * 0.1), center + Vector2(-h * 0.35, h * 0.1)]), c, w, true)
+			ci.draw_circle(center + Vector2(-h * 0.1, h * 0.8), w * 1.5, c)
+			ci.draw_circle(center + Vector2(h * 0.6, h * 0.8), w * 1.5, c)
 		"gear":
 			ci.draw_arc(center, h * 0.42, 0, TAU, 32, c, w, true)
 			for i in 8:

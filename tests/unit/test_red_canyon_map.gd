@@ -136,9 +136,14 @@ func test_nothing_leaves_the_play_space_sideways() -> void:
 func test_presentation_builds_merged_meshes_without_collision() -> void:
 	var p := Maps.presentation("red_canyon")
 	add_child(p)
-	var meshes := p.find_children("*", "MeshInstance3D", true, false)
+	var meshes: Array = []
+	for c in p.get_children():  # merged terrain only; kit props live under "Props"
+		if c is MeshInstance3D:
+			meshes.append(c)
 	assert_gt(meshes.size(), 0)
 	assert_lt(meshes.size(), 20, "geometry is merged into a handful of draw calls")
+	assert_not_null(p.get_node_or_null("Props"), "kit props are placed")
+	assert_gt(p.get_node("Props").get_child_count(), 20)
 	assert_eq(p.find_children("*", "CollisionObject3D", true, false).size(), 0)
 	assert_eq(p.find_children("*", "DirectionalLight3D", true, false).size(), 1)
 	assert_eq(p.find_children("*", "WorldEnvironment", true, false).size(), 1)

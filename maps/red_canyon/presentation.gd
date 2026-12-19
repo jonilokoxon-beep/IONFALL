@@ -22,6 +22,8 @@ const TEAM_EAST := Color(1.0, 0.6, 0.25)  ## GameMode.TEAM_PALETTE[1], orange
 func _ready() -> void:
 	_build_environment()
 	_build_geometry()
+	_build_props()
+	_build_atmosphere()
 
 
 func _build_environment() -> void:
@@ -65,7 +67,7 @@ func _build_environment() -> void:
 
 func _build_geometry() -> void:
 	var surfaces := {}  ## kind -> SurfaceTool
-	for b: Array in RedCanyonLayout.boxes():
+	for b: Array in RedCanyonLayout.terrain_boxes():
 		_append(surfaces, int(b[0]), b[1], b[2], b[3])
 	var materials := {
 		RedCanyonLayout.Kind.FLOOR: _rock_material(SAND, SAND_DARK, SAND, 0.0, 0.5, 0.05),
@@ -97,6 +99,10 @@ func _build_decor() -> void:
 		_add_mesh("DistantMesas", groups[&"mesa"], far, false)
 	if groups.has(&"far_ground"):
 		_add_mesh("FarGround", groups[&"far_ground"], _rock_material(SAND, SAND_DARK, SAND, 0.0, 0.25, 0.05), false)
+	if groups.has(&"road"):
+		_add_mesh("Roads", groups[&"road"], _rock_material(SAND_DARK.darkened(0.15), SAND_DARK, CLIFF_C, 0.0, 3.0, 0.0), false)
+	if groups.has(&"pad"):
+		_add_mesh("FortPads", groups[&"pad"], _fort_material(), false)
 	if groups.has(&"trim_west"):
 		_add_mesh("TrimWest", groups[&"trim_west"], _trim_material(TEAM_WEST), false)
 	if groups.has(&"trim_east"):
@@ -153,3 +159,82 @@ func _trim_material(color: Color) -> StandardMaterial3D:
 	m.emission_energy_multiplier = 2.2
 	m.roughness = 0.5
 	return m
+
+
+## Kit props (CC0 Quaternius). They live under "Props" so the merged-terrain
+## budget stays meaningful; their collision comes from RedCanyonLayout.boxes().
+func _build_props() -> void:
+	var props := Node3D.new()
+	props.name = "Props"
+	add_child(props)
+	var cache := {}
+	for p: Array in RedCanyonLayout.props():
+		var id: StringName = p[0]
+		if not cache.has(id):
+			cache[id] = load(RedCanyonLayout.PROP_PATH[id])
+		var scene := cache[id] as PackedScene
+		if scene == null:
+			continue
+		var node := scene.instantiate() as Node3D
+		node.position = p[1]
+		node.rotation_degrees.y = p[2]
+		props.add_child(node)
+	# Dry shrubs: small merged tufts on open ground, no collision.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var i := 0
+	for spot in RedCanyonLayout.shrub_spots(70):
+		i += 1
+		var s := 0.5 + 0.5 * fposmod(sin(i * 12.9898) * 43758.5453, 1.0)
+		for k in 3:
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 0.45 * s
+			cone.height = 0.7 * s
+			cone.radial_segments = 5
+			cone.rings = 1
+			var yaw := float(k) * 1.1 + i
+			st.append_from(cone, 0, Transform3D(Basis.from_euler(Vector3(0.25 * (k - 1), yaw, 0.2 * (1 - k))),
+					spot + Vector3(0.18 * (k - 1), 0.3 * s, 0.12 * (k - 1))))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.42, 0.36, 0.18)
+	mat.roughness = 1.0
+	_add_mesh("Shrubs", st, mat, false)
+
+
+## Team-coloured fort lights, drifting dust and a warm dust haze.
+func _build_atmosphere() -> void:
+	for sx in [-1.0, 1.0]:
+		var light := OmniLight3D.new()
+		light.name = "FortLightWest" if sx < 0.0 else "FortLightEast"
+		light.light_color = TEAM_WEST if sx < 0.0 else TEAM_EAST
+		light.light_energy = 2.2
+		light.omni_range = 22.0
+		light.position = Vector3(sx * RedCanyonLayout.FLAG_X, 4.0, 0.0)
+		add_child(light)
+	var dust := GPUParticles3D.new()
+	dust.name = "Dust"
+	dust.amount = 160
+	dust.lifetime = 9.0
+	dust.preprocess = 9.0
+	dust.visibility_aabb = AABB(Vector3(-100, -2, -70), Vector3(200, 20, 140))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(95, 4, 62)
+	pm.direction = Vector3(1, 0.05, 0.3)
+	pm.spread = 15.0
+	pm.initial_velocity_min = 1.5
+	pm.initial_velocity_max = 3.5
+	pm.gravity = Vector3.ZERO
+	dust.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.12, 0.12)
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	dm.albedo_color = Color(1.0, 0.85, 0.6, 0.35)
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	quad.material = dm
+	dust.draw_pass_1 = quad
+	dust.position = Vector3(0, 3.0, 0)
+	add_child(dust)

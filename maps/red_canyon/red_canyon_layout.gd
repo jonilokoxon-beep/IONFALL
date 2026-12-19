@@ -27,6 +27,24 @@ const FLAG_X := 84.0
 const FLOOR_THICKNESS := 4.0
 
 
+## Kit props (CC0 Quaternius sci-fi kit, art/environment/scifi). `size` is the
+## collision box (metres, before yaw); the model origin sits at the base centre.
+const PROP_PATH := {
+	&"crate_l": "res://art/environment/scifi/Prop_Crate_Large.gltf",
+	&"tarp_l": "res://art/environment/scifi/Prop_Crate_Tarp_Large.gltf",
+	&"crate": "res://art/environment/scifi/Prop_Crate.gltf",
+	&"barrel": "res://art/environment/scifi/Prop_Barrel_Large.gltf",
+	&"locker": "res://art/environment/scifi/Prop_Locker.gltf",
+	&"dish": "res://art/environment/scifi/Prop_SatelliteDish.gltf",
+	&"column": "res://art/environment/scifi/Column_Round.gltf",
+}
+const PROP_SIZE := {
+	&"crate_l": Vector3(3.47, 1.5, 1.5), &"tarp_l": Vector3(3.22, 1.57, 1.72), &"crate": Vector3(1.57, 1.5, 1.5),
+	&"barrel": Vector3(0.6, 1.1, 0.6), &"locker": Vector3(0.98, 2.67, 0.5), &"dish": Vector3(1.9, 5.8, 2.8),
+	&"column": Vector3(1.0, 5.0, 1.0),
+}
+
+
 static func _box(kind: int, center: Vector3, size: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> Array:
 	return [kind, center, size, rot_deg]
 
@@ -64,7 +82,53 @@ static func _noise(i: int) -> float:
 	return float(h) / 1000.0
 
 
+## Every prop as [id, base position, yaw degrees]. Each one also gets a
+## matching cover collision box in boxes(), so what you see is what stops you.
+static func props() -> Array:
+	var out: Array = []
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var f: float = sx * sz
+			# Fort courtyard: crates by the flag, barrels, lockers on the flank wall, gate columns.
+			out.append([&"crate_l", Vector3(sx * 79.5, 0, sz * 3.5), 90.0])
+			out.append([&"tarp_l", Vector3(sx * 92.0, 0, sz * 5.0), 90.0])
+			out.append([&"barrel", Vector3(sx * 88.5, 0, sz * 2.6), 0.0])
+			out.append([&"barrel", Vector3(sx * 89.4, 0, sz * 3.1), 30.0])
+			for k in 3:
+				out.append([&"locker", Vector3(sx * (74.0 + 1.1 * k), 0, sz * 23.3), 0.0])
+			out.append([&"column", Vector3(sx * 60.0, 0, sz * 10.2), 0.0])
+			# Barracks roof: a satellite dish and a crate.
+			out.append([&"dish", Vector3(sx * 93.2, BARRACKS_TOP, sz * 20.2), 0.0])
+			out.append([&"crate", Vector3(sx * 92.0, BARRACKS_TOP, sz * 14.5), 12.0 * f])
+			# Open field and flank lanes.
+			out.append([&"crate_l", Vector3(sx * 34.0, 0, sz * 14.0), 90.0])
+			out.append([&"tarp_l", Vector3(sx * 14.0, 0, sz * 18.0), 8.0 * f])
+			out.append([&"crate", Vector3(sx * 52.0, 0, sz * 6.0), 20.0 * f])
+			out.append([&"barrel", Vector3(sx * 51.0, 0, sz * 8.2), 0.0])
+			out.append([&"crate_l", Vector3(sx * 12.0, 0, sz * 58.0), 4.0 * f])
+			out.append([&"tarp_l", Vector3(sx * 30.0, 0, sz * 52.0), 90.0])
+			out.append([&"barrel", Vector3(sx * 58.0, 0, sz * 47.0), 0.0])
+			out.append([&"barrel", Vector3(sx * 58.9, 0, sz * 47.5), 0.0])
+			out.append([&"crate", Vector3(sx * 76.0, 0, sz * 33.0), 25.0 * f])
+	# The Anvil mesa: supplies and a dish on top.
+	out.append([&"tarp_l", Vector3(-10.0, MESA_TOP, 7.0), 0.0])
+	out.append([&"tarp_l", Vector3(10.0, MESA_TOP, -7.0), 0.0])
+	out.append([&"dish", Vector3(12.5, MESA_TOP, 7.5), 90.0])
+	out.append([&"crate", Vector3(-12.5, MESA_TOP, -7.5), 15.0])
+	return out
+
+
+## Collision boxes: the terrain plus a cover box under every prop.
 static func boxes() -> Array:
+	var out := terrain_boxes()
+	for p: Array in props():
+		var size: Vector3 = PROP_SIZE[p[0]]
+		out.append(_box(Kind.COVER, (p[1] as Vector3) + Vector3(0, size.y * 0.5, 0), size, Vector3(0, p[2], 0)))
+	return out
+
+
+## Terrain only (what the presentation draws as rock; props draw their own models).
+static func terrain_boxes() -> Array:
 	var out: Array = []
 	# Ground: a slab whose top face is y = 0, under everything.
 	out.append(_box(Kind.FLOOR, Vector3(0, -FLOOR_THICKNESS * 0.5, 0),
@@ -185,6 +249,31 @@ static func _field_rocks(sx: float) -> Array:
 	return out
 
 
+## Dry shrubs for the open ground: deterministic spots clear of every solid
+## box (visual only, knee height, so walking through them is fine).
+static func shrub_spots(count: int) -> Array[Vector3]:
+	var solids := boxes()  # props included, so shrubs never sit on crates
+	var out: Array[Vector3] = []
+	var i := 0
+	while out.size() < count and i < count * 12:
+		i += 1
+		var x := (_noise(i * 3 + 1) * 2.0 - 1.0) * (HALF_X - 5.0)
+		var z := (_noise(i * 3 + 2) * 2.0 - 1.0) * (HALF_Z - 5.0)
+		var free := true
+		for b: Array in solids:
+			if int(b[0]) == Kind.FLOOR:
+				continue
+			var c: Vector3 = b[1]
+			var sz: Vector3 = b[2]
+			var r := maxf(sz.x, sz.z) * 0.5 + 2.0
+			if absf(x - c.x) < r and absf(z - c.z) < r:
+				free = false
+				break
+		if free:
+			out.append(Vector3(x, 0.0, z))
+	return out
+
+
 static func has_collision(_kind: int) -> bool:
 	return true
 
@@ -200,6 +289,17 @@ static func decor() -> Array:
 		var h := 45.0 + 45.0 * _noise(k + 71)
 		out.append([Kind.WALL, Vector3(cos(a) * dist * 1.25, h * 0.5 - 6.0, sin(a) * dist), Vector3(w, h, w * 0.7),
 				Vector3(0, rad_to_deg(a) + 20.0, 0), &"mesa"])
+	# Dirt roads and fort pads (flat, just above the sand; no collision).
+	for sz in [-1.0, 1.0]:
+		out.append([Kind.FLOOR, Vector3(0, 0.03, sz * 47.0), Vector3(124, 0.05, 6.0), Vector3.ZERO, &"road"])
+	for sx in [-1.0, 1.0]:
+		out.append([Kind.FLOOR, Vector3(sx * 56.0, 0.03, 0), Vector3(6.0, 0.05, 94.0), Vector3.ZERO, &"road"])
+		out.append([Kind.FLOOR, Vector3(sx * 28.0, 0.03, 0), Vector3(56.0, 0.05, 6.0), Vector3.ZERO, &"road"])
+		out.append([Kind.FORT, Vector3(sx * FLAG_X, 0.05, 0), Vector3(12.0, 0.1, 12.0), Vector3.ZERO, &"pad"])
+		var tag := &"trim_west" if sx < 0.0 else &"trim_east"
+		for e in [-1.0, 1.0]:
+			out.append([Kind.FORT, Vector3(sx * FLAG_X + e * 6.0, 0.12, 0), Vector3(0.3, 0.1, 12.3), Vector3.ZERO, tag])
+			out.append([Kind.FORT, Vector3(sx * FLAG_X, 0.12, e * 6.0), Vector3(12.3, 0.1, 0.3), Vector3.ZERO, tag])
 	# Open desert beyond the cliffs, so the distant mesas stand on ground.
 	out.append([Kind.FLOOR, Vector3(0, -6.0, 0), Vector3(1600, 1, 1600), Vector3.ZERO, &"far_ground"])
 	for sx in [-1.0, 1.0]:
