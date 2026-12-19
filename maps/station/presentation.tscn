@@ -31,28 +31,40 @@ shader_parameter/star_density = 0.004
 sky_material = SubResource("ShaderMaterial_cg1m4")
 radiance_size = 1
 
+[sub_resource type="StandardMaterial3D" id="StationTrimMaterial"]
+albedo_color = Color(1, 0.78, 0.48, 1)
+emission_enabled = true
+emission = Color(1, 0.78, 0.48, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="StandardMaterial3D" id="StationCoreGlowMaterial"]
+albedo_color = Color(1, 0.42, 0.12, 1)
+emission_enabled = true
+emission = Color(1, 0.42, 0.12, 1)
+emission_energy_multiplier = 5.0
+
 [sub_resource type="Environment" id="Environment_vcqx5"]
 background_mode = 2
 sky = SubResource("Sky_sio3d")
 ambient_light_source = 2
-ambient_light_color = Color(0.3, 0.36, 0.48, 1)
-ambient_light_energy = 0.35
+ambient_light_color = Color(0.38, 0.34, 0.29, 1)
+ambient_light_energy = 0.42
 reflected_light_source = 2
 tonemap_mode = 4
 glow_enabled = true
 glow_intensity = 0.8
 glow_bloom = 0.0
 fog_enabled = true
-fog_light_color = Color(0.25, 0.35, 0.48, 1)
+fog_light_color = Color(0.34, 0.3, 0.25, 1)
 fog_density = 0.003
 fog_sky_affect = 0.0
 
 [node name="StationPresentation" type="Node3D" unique_id=334837662]
 metadata/layout_hash = "e0ef266dcadbc364bdefb7f6ed38b6e8c2c098f405a2fa2125ff33ca1fe7d1d6"
 metadata/grade = {
-"contrast": 0.15,
-"highlights": Color(0.03, 0.015, -0.015, 1),
-"shadows": Color(-0.01, 0.025, 0.05, 1)
+"contrast": 0.2,
+"highlights": Color(0.045, 0.025, -0.012, 1),
+"shadows": Color(0.018, 0.012, 0.004, 1)
 }
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=34585772]
@@ -60,7 +72,7 @@ environment = SubResource("Environment_vcqx5")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1023118647]
 transform = Transform3D(0.81915206, 0.45198438, -0.35312894, 0, 0.6156615, 0.7880107, 0.57357645, -0.6455006, 0.5043204, 0, 0, 0)
-light_color = Color(1, 0.96, 0.9, 1)
+light_color = Color(1, 0.9, 0.76, 1)
 light_energy = 1.25
 shadow_enabled = true
 directional_shadow_mode = 1
@@ -68,79 +80,79 @@ directional_shadow_max_distance = 30.0
 
 [node name="Accent0" type="OmniLight3D" parent="." unique_id=339875720]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, 0)
-light_color = Color(0.35, 0.9, 1, 1)
-light_energy = 4.0
-light_bake_mode = 1
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 3.200
+light_bake_mode = 2
 omni_range = 14.0
 
 [node name="Accent1" type="OmniLight3D" parent="." unique_id=1782516268]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 4.5, 0)
 light_color = Color(1, 0.6, 0.25, 1)
-light_energy = 2.5
-light_bake_mode = 1
+light_energy = 2.000
+light_bake_mode = 2
 omni_range = 9.0
 
 [node name="Accent2" type="OmniLight3D" parent="." unique_id=2113087689]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1.8, -9)
-light_color = Color(0.35, 0.9, 1, 1)
-light_energy = 0.9
-light_bake_mode = 1
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 0.720
+light_bake_mode = 2
 omni_range = 6.0
 
 [node name="Accent3" type="OmniLight3D" parent="." unique_id=177994698]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 4.5, -17)
-light_color = Color(0.35, 0.9, 1, 1)
-light_energy = 2.0
-light_bake_mode = 1
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 1.600
+light_bake_mode = 2
 omni_range = 8.0
 
 [node name="Accent4" type="OmniLight3D" parent="." unique_id=1534415532]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1.8, 9)
-light_color = Color(0.35, 0.9, 1, 1)
-light_energy = 0.9
-light_bake_mode = 1
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 0.720
+light_bake_mode = 2
 omni_range = 6.0
 
 [node name="Accent5" type="OmniLight3D" parent="." unique_id=685756765]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 4.5, 17)
-light_color = Color(0.35, 0.9, 1, 1)
-light_energy = 2.0
-light_bake_mode = 1
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 1.600
+light_bake_mode = 2
 omni_range = 8.0
 
 [node name="Accent6" type="OmniLight3D" parent="." unique_id=187162549]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 4.5, 0)
 light_color = Color(1, 0.6, 0.25, 1)
-light_energy = 2.5
-light_bake_mode = 1
+light_energy = 2.000
+light_bake_mode = 2
 omni_range = 9.0
 
 [node name="Accent7" type="OmniLight3D" parent="." unique_id=1243380673]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1.8, -9)
-light_color = Color(0.35, 0.9, 1, 1)
-light_energy = 0.9
-light_bake_mode = 1
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 0.720
+light_bake_mode = 2
 omni_range = 6.0
 
 [node name="Accent8" type="OmniLight3D" parent="." unique_id=1921971599]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 4.5, -17)
-light_color = Color(0.35, 0.9, 1, 1)
-light_energy = 2.0
-light_bake_mode = 1
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 1.600
+light_bake_mode = 2
 omni_range = 8.0
 
 [node name="Accent9" type="OmniLight3D" parent="." unique_id=1518016820]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1.8, 9)
-light_color = Color(0.35, 0.9, 1, 1)
-light_energy = 0.9
-light_bake_mode = 1
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 0.720
+light_bake_mode = 2
 omni_range = 6.0
 
 [node name="Accent10" type="OmniLight3D" parent="." unique_id=1797818854]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 4.5, 17)
-light_color = Color(0.35, 0.9, 1, 1)
-light_energy = 2.0
-light_bake_mode = 1
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 1.600
+light_bake_mode = 2
 omni_range = 8.0
 
 [node name="Floor" type="MeshInstance3D" parent="." unique_id=83276577]
@@ -190,6 +202,7 @@ mesh = ExtResource("12_pvrtt")
 [node name="TrimCyan" type="MeshInstance3D" parent="." unique_id=836675505]
 cast_shadow = 0
 mesh = ExtResource("13_k3cva")
+material_override = SubResource("StationTrimMaterial")
 
 [node name="TrimOrange" type="MeshInstance3D" parent="." unique_id=747702816]
 cast_shadow = 0
@@ -202,6 +215,7 @@ mesh = ExtResource("15_fmubn")
 [node name="CoreGlow" type="MeshInstance3D" parent="." unique_id=1673150259]
 cast_shadow = 0
 mesh = ExtResource("16_1cp31")
+material_override = SubResource("StationCoreGlowMaterial")
 
 [node name="Beam" type="MeshInstance3D" parent="." unique_id=1323303200]
 cast_shadow = 0
@@ -211,8 +225,8 @@ mesh = ExtResource("17_kcx2b")
 bounces = 2
 shadowmask_mode = 2
 environment_mode = 3
-environment_custom_color = Color(0.32, 0.38, 0.5, 1)
-environment_custom_energy = 0.6
+environment_custom_color = Color(0.38, 0.33, 0.27, 1)
+environment_custom_energy = 0.7
 light_data = ExtResource("18_xye2l")
 
 [node name="ReflectionProbe" type="ReflectionProbe" parent="." unique_id=1927011422]

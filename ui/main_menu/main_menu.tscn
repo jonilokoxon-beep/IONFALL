@@ -5,7 +5,7 @@
 
 [sub_resource type="Gradient" id="shade_gradient"]
 offsets = PackedFloat32Array(0, 0.38, 0.72)
-colors = PackedColorArray(0.027, 0.043, 0.07, 0.94, 0.027, 0.043, 0.07, 0.6, 0.027, 0.043, 0.07, 0)
+colors = PackedColorArray(0.018, 0.019, 0.021, 0.94, 0.018, 0.019, 0.021, 0.6, 0.018, 0.019, 0.021, 0)
 
 [sub_resource type="GradientTexture2D" id="shade"]
 gradient = SubResource("shade_gradient")
@@ -15,7 +15,7 @@ fill_to = Vector2(1, 0)
 
 [sub_resource type="Gradient" id="bottom_gradient"]
 offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0.027, 0.043, 0.07, 0, 0.027, 0.043, 0.07, 0.85)
+colors = PackedColorArray(0.018, 0.019, 0.021, 0, 0.018, 0.019, 0.021, 0.85)
 
 [sub_resource type="GradientTexture2D" id="bottom"]
 gradient = SubResource("bottom_gradient")

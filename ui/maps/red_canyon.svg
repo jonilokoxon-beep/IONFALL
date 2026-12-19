@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e7a65d"/><stop offset="1" stop-color="#633d2c"/></linearGradient><linearGradient id="sand" x2="0" y2="1"><stop stop-color="#bd7840"/><stop offset="1" stop-color="#3c2921"/></linearGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffd99a"/><stop offset="1" stop-color="#d77939"/></linearGradient></defs>
+<rect width="640" height="360" fill="url(#sky)"/><circle cx="490" cy="82" r="42" fill="url(#sun)" opacity=".9"/>
+<path d="M0 235 75 150 125 194 208 105 285 205 362 128 430 202 505 116 640 228V360H0Z" fill="#78452e"/><path d="M0 275 90 208 150 255 245 174 322 256 410 188 492 253 565 188 640 254V360H0Z" fill="#a45f36"/><path d="M0 295 130 252 230 292 332 242 435 288 535 246 640 286V360H0Z" fill="url(#sand)"/>
+<g fill="#252d31" stroke="#df8744" stroke-width="3"><path d="M255 244V175H285V244ZM248 175 270 157 292 175Z"/><path d="M295 244V196H340V244ZM290 196 317 178 345 196Z"/><path d="M360 244V164H385V244ZM355 164 372 146 390 164Z"/><path d="M400 244V202H455V244Z"/><path d="M420 202V154H432V202M412 154H440"/></g>
+<path d="M0 312Q150 278 290 312T640 305V360H0Z" fill="#352820" opacity=".72"/><path d="M0 326H640" stroke="#efad66" stroke-width="2" opacity=".55"/>
+<g fill="#f5dfc4" font-family="Arial,sans-serif" font-weight="700"><text x="34" y="52" font-size="17" letter-spacing="5">VANTAFRONT  /  MAP 04</text><text x="32" y="322" font-size="34" letter-spacing="4">RED CANYON</text></g><path d="M34 337H270" stroke="#e58b42" stroke-width="4"/>
+</svg>

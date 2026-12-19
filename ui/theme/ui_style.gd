@@ -1,5 +1,5 @@
 extends Node
-## IONFALL's look (autoload `UiStyle`): palette, fonts and the project-wide
+## VANTAFRONT's look (autoload `UiStyle`): palette, fonts and the project-wide
 ## Theme applied to the root window, so every Control inherits it. Built in
 ## code so colours and shapes live in one place. Also gives every Button a
 ## hover tick and a press click (UI bus).
@@ -10,17 +10,17 @@ extends Node
 
 # --- Palette ---
 const BG := Color("070b12")
-const PANEL := Color(0.04, 0.07, 0.11, 0.9)
-const PANEL_LIGHT := Color(0.08, 0.12, 0.18, 0.92)
-const LINE := Color(0.31, 0.89, 1.0, 0.22)
-const ACCENT := Color("4fe3ff")
-const ACCENT_DEEP := Color("1b8fb0")
+const PANEL := Color(0.045, 0.05, 0.058, 0.92)
+const PANEL_LIGHT := Color(0.09, 0.095, 0.105, 0.94)
+const LINE := Color(1.0, 0.54, 0.19, 0.22)
+const ACCENT := Color("ff8a32")
+const ACCENT_DEEP := Color("c85a1b")
 const WARN := Color("ff9a3c")
 const DANGER := Color("ff4d5e")
 const GOOD := Color("5cf2a0")
-const TEXT := Color("e6f1fa")
-const TEXT_DIM := Color("8aa0b4")
-const SHIELD := Color("4fe3ff")
+const TEXT := Color("f2eee8")
+const TEXT_DIM := Color("a6a19a")
+const SHIELD := Color("62d9ff")
 const HEALTH := Color("f2f6fa")
 
 const SKEW := 0.18  ## parallelogram slant of buttons and tabs
@@ -201,8 +201,8 @@ func build() -> Theme:
 	t.set_font_size("font_size", "DimLabel", 17)
 
 	# Buttons: skewed dark plates; hover lights the edge, press fills.
-	var normal := box(Color(0.06, 0.1, 0.15, 0.85), Color(ACCENT, 0.18), 1, SKEW, 22, 10)
-	var hover := box(Color(0.09, 0.17, 0.24, 0.95), Color(ACCENT, 0.85), 1, SKEW, 22, 10)
+	var normal := box(Color(0.075, 0.075, 0.078, 0.9), Color(ACCENT, 0.18), 1, SKEW, 22, 10)
+	var hover := box(Color(0.17, 0.12, 0.085, 0.98), Color(ACCENT, 0.85), 1, SKEW, 22, 10)
 	hover.border_width_left = 4
 	var pressed := box(Color(ACCENT, 0.3), ACCENT, 1, SKEW, 22, 10)
 	var disabled := box(Color(0.05, 0.07, 0.1, 0.5), Color(1, 1, 1, 0.06), 1, SKEW, 22, 10)
@@ -224,7 +224,7 @@ func build() -> Theme:
 		t.set_color("font_disabled_color", type, Color(TEXT_DIM, 0.5))
 	_variation(t, "PrimaryButton", "Button")
 	t.set_stylebox("normal", "PrimaryButton", box(Color(ACCENT, 0.9), ACCENT, 1, SKEW, 26, 12))
-	var p_hover := box(Color(0.55, 0.95, 1.0), Color.WHITE, 1, SKEW, 26, 12)
+	var p_hover := box(Color(1.0, 0.72, 0.43), Color.WHITE, 1, SKEW, 26, 12)
 	t.set_stylebox("hover", "PrimaryButton", p_hover)
 	t.set_stylebox("pressed", "PrimaryButton", box(Color(ACCENT_DEEP), ACCENT, 1, SKEW, 26, 12))
 	t.set_stylebox("hover_pressed", "PrimaryButton", box(Color(ACCENT_DEEP), ACCENT, 1, SKEW, 26, 12))
