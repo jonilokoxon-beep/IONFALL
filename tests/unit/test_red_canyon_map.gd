@@ -58,6 +58,13 @@ func test_every_spawn_is_reachable_from_every_other() -> void:
 				assert_lt(path[-1][0].distance_to(b.origin), 1.5, "path arrives at %s" % b.origin)
 
 
+func test_low_mesas_are_present_in_the_baked_navigation_mesh() -> void:
+	assert_true(nav.ready_for_queries, "bot navigation finished baking")
+	for target in [Vector3(-24, 1.4, -9), Vector3(24, 1.4, 9)]:
+		var nearest := nav.closest_point(target)
+		assert_lt(nearest.distance_to(target), 0.75, "mesa top %s is navigable" % target)
+
+
 func test_flag_bases_have_ground_and_headroom() -> void:
 	var space := arena.get_world_3d().direct_space_state
 	for p: Vector3 in RedCanyonLayout.flag_bases():

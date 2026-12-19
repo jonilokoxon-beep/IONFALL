@@ -32,6 +32,37 @@ func _ready() -> void:
 			_add_box("RockCover", b[1], b[2], Color(0.42, 0.25, 0.13))
 		elif kind == RedCanyonLayout.Kind.RAMP:
 			_add_box("MesaRamp", b[1], b[2], Color(0.52, 0.32, 0.17), b[3])
+	_add_rock_clusters()
+
+
+func _add_rock_clusters() -> void:
+	var mesh := SphereMesh.new()
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.smooth_faces = false
+	var colors := [
+		Color(0.34, 0.17, 0.105),
+		Color(0.43, 0.235, 0.14),
+		Color(0.51, 0.30, 0.18),
+	]
+	var materials: Array[StandardMaterial3D] = []
+	for color in colors:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 1.0
+		materials.append(mat)
+	for rock in RedCanyonLayout.rocks():
+		var node := MeshInstance3D.new()
+		node.name = "CanyonBoulder"
+		node.mesh = mesh
+		node.material_override = materials[int(rock[3])]
+		node.position = rock[0]
+		node.scale = rock[1]
+		node.rotation_degrees = rock[2]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(node)
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
 	var mesh := BoxMesh.new()

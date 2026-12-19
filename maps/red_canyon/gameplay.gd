@@ -14,6 +14,14 @@ func _ready() -> void:
 		cs.shape = shape
 		cs.transform = Transform3D(Basis.from_euler(b[3] * (PI / 180.0)), b[1])
 		body.add_child(cs)
+	for rock in RedCanyonLayout.rocks():
+		var shape := SphereShape3D.new()
+		shape.radius = 1.0
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		cs.position = rock[0]
+		cs.scale = rock[1]
+		body.add_child(cs)
 
 func spawn_points() -> Array[Transform3D]:
 	return RedCanyonLayout.spawn_points()

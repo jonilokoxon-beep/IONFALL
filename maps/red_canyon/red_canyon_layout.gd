@@ -21,7 +21,18 @@ static func boxes() -> Array:
 		[Kind.COVER, Vector3(38, 2, -24), Vector3(18, 4, 9), Vector3(0, 18, 0)],
 		# Forward outposts and hard cover.
 		[Kind.COVER, Vector3(-48, 1.5, 0), Vector3(10, 3, 10), Vector3.ZERO],
-		[Kind.COVER, Vector3(48, 1.5, 0), Vector3(10, 3, 10), Vector3.ZERO],
+		# Three-sided forward bases, open toward the centre lane.
+		[Kind.COVER, Vector3(-56, 1.25, 0), Vector3(1, 2.5, 14), Vector3.ZERO],
+		[Kind.COVER, Vector3(-51, 1.25, -6.5), Vector3(10, 2.5, 1), Vector3.ZERO],
+		[Kind.COVER, Vector3(-51, 1.25, 6.5), Vector3(10, 2.5, 1), Vector3.ZERO],
+		[Kind.COVER, Vector3(56, 1.25, 0), Vector3(1, 2.5, 14), Vector3.ZERO],
+		[Kind.COVER, Vector3(51, 1.25, -6.5), Vector3(10, 2.5, 1), Vector3.ZERO],
+		[Kind.COVER, Vector3(51, 1.25, 6.5), Vector3(10, 2.5, 1), Vector3.ZERO],
+		# Low natural mesas: 1.4 m ledges, reachable with the existing mantle.
+		[Kind.PLATFORM, Vector3(-24, 0.7, -9), Vector3(18, 1.4, 14), Vector3(0, 12, 0)],
+		[Kind.PLATFORM, Vector3(24, 0.7, 9), Vector3(18, 1.4, 14), Vector3(0, -12, 0)],
+		[Kind.COVER, Vector3(-24, 2.35, -9), Vector3(5, 1.9, 1.2), Vector3(0, 12, 0)],
+		[Kind.COVER, Vector3(24, 2.35, 9), Vector3(5, 1.9, 1.2), Vector3(0, -12, 0)],
 		[Kind.COVER, Vector3(-24, 1, -34), Vector3(8, 2, 4), Vector3.ZERO],
 		[Kind.COVER, Vector3(24, 1, 34), Vector3(8, 2, 4), Vector3.ZERO],
 		[Kind.COVER, Vector3(-24, 1, 34), Vector3(8, 2, 4), Vector3.ZERO],
@@ -33,6 +44,21 @@ static func boxes() -> Array:
 		[Kind.WALL, Vector3(67, -10, 0), Vector3(2, 20, 100), Vector3.ZERO],
 	]
 	return out
+
+## Low-poly boulder clusters: [position, scale, rotation_degrees, material_variant].
+## The same data drives visual meshes and static collision.
+static func rocks() -> Array:
+	return [
+		[Vector3(-57, 1.5, -34), Vector3(7, 2.8, 5), Vector3(4, 18, -6), 0],
+		[Vector3(-47, 1.2, 39), Vector3(5, 2.3, 7), Vector3(-5, -22, 8), 1],
+		[Vector3(57, 1.5, 34), Vector3(7, 2.8, 5), Vector3(-4, -18, 6), 0],
+		[Vector3(47, 1.2, -39), Vector3(5, 2.3, 7), Vector3(5, 22, -8), 1],
+		[Vector3(-12, 1.15, -43), Vector3(8, 2.1, 4.5), Vector3(0, 15, 5), 2],
+		[Vector3(12, 1.15, 43), Vector3(8, 2.1, 4.5), Vector3(0, -15, -5), 2],
+		[Vector3(-60, 1.0, 0), Vector3(4.5, 1.9, 6), Vector3(0, 28, 0), 1],
+		[Vector3(60, 1.0, 0), Vector3(4.5, 1.9, 6), Vector3(0, -28, 0), 1],
+	]
+
 
 static func has_collision(_kind: int) -> bool:
 	return true
@@ -55,7 +81,7 @@ static func pickup_spots() -> Array:
 	]
 
 static func flag_bases() -> Array:
-	return [Vector3(-56, 0, 0), Vector3(56, 0, 0)]
+	return [Vector3(-50, 0, 0), Vector3(50, 0, 0)]
 
 static func jump_pads() -> Array:
 	return []
