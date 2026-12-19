@@ -14,10 +14,10 @@ static func boxes() -> Array:
 		[Kind.WALL, Vector3(-139, 11, 0), Vector3(2, 22, 220), Vector3.ZERO],
 		[Kind.WALL, Vector3(139, 11, 0), Vector3(2, 22, 220), Vector3.ZERO],
 		# Low ridges create broken sightlines without blocking the whole map.
-		[Kind.COVER, Vector3(-92, 2.0, -38), Vector3(28, 4, 9), Vector3(0, 18, 0)],
-		[Kind.COVER, Vector3(88, 2.2, 43), Vector3(30, 4.4, 10), Vector3(0, -24, 0)],
-		[Kind.COVER, Vector3(-42, 1.8, 82), Vector3(25, 3.6, 8), Vector3(0, -12, 0)],
-		[Kind.COVER, Vector3(48, 1.8, -82), Vector3(25, 3.6, 8), Vector3(0, 12, 0)],
+		[Kind.COVER, Vector3(-72, 2.0, -30), Vector3(28, 4, 9), Vector3(0, 18, 0)],
+		[Kind.COVER, Vector3(72, 2.2, 30), Vector3(30, 4.4, 10), Vector3(0, -24, 0)],
+		[Kind.COVER, Vector3(-58, 1.8, 94), Vector3(25, 3.6, 8), Vector3(0, -12, 0)],
+		[Kind.COVER, Vector3(58, 1.8, -94), Vector3(25, 3.6, 8), Vector3(0, 12, 0)],
 		# Four climbable natural mesas around the central route.
 		[Kind.PLATFORM, Vector3(-38, 0.65, -28), Vector3(16, 1.3, 13), Vector3(0, 12, 0)],
 		[Kind.PLATFORM, Vector3(38, 0.65, 28), Vector3(16, 1.3, 13), Vector3(0, -12, 0)],

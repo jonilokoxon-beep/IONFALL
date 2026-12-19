@@ -15,7 +15,7 @@ func _ready() -> void:
 			RedCanyonLayout.Kind.FLOOR:
 				_add_box("DesertGround", b[1], b[2], SAND)
 			RedCanyonLayout.Kind.WALL:
-				_add_box("DistantCanyonRim", b[1], b[2], ROCK)
+				pass # Collision-only perimeter; natural cliff silhouettes are rendered separately.
 			RedCanyonLayout.Kind.PLATFORM:
 				_add_box("SandstoneMesa", b[1], b[2], Color(0.57, 0.36, 0.19), b[3])
 			RedCanyonLayout.Kind.COVER:
@@ -23,6 +23,7 @@ func _ready() -> void:
 			RedCanyonLayout.Kind.STRUCTURE:
 				_add_box("RuinedFacility", b[1], b[2], METAL, b[3])
 	_add_rock_clusters()
+	_add_cliff_rims()
 	_add_roads()
 	_add_sector_landmarks()
 
@@ -73,6 +74,40 @@ func _add_rock_clusters() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(node)
 
+
+
+func _add_cliff_rims() -> void:
+	var mesh := SphereMesh.new()
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.31, 0.17, 0.105)
+	mat.roughness = 1.0
+	mesh.material = mat
+	var ridges := [
+		[Vector3(-126, 4.5, -82), Vector3(13, 8, 26)],
+		[Vector3(-129, 4.0, -28), Vector3(12, 7, 23)],
+		[Vector3(-127, 4.5, 38), Vector3(13, 8, 25)],
+		[Vector3(-124, 4.0, 84), Vector3(13, 7, 24)],
+		[Vector3(126, 4.5, -82), Vector3(13, 8, 26)],
+		[Vector3(129, 4.0, -28), Vector3(12, 7, 23)],
+		[Vector3(127, 4.5, 38), Vector3(13, 8, 25)],
+		[Vector3(124, 4.0, 84), Vector3(13, 7, 24)],
+		[Vector3(-76, 4.0, -101), Vector3(27, 7, 12)],
+		[Vector3(76, 4.0, -101), Vector3(27, 7, 12)],
+		[Vector3(-76, 4.0, 101), Vector3(27, 7, 12)],
+		[Vector3(76, 4.0, 101), Vector3(27, 7, 12)]
+	]
+	for ridge in ridges:
+		var node := MeshInstance3D.new()
+		node.name = "NaturalCanyonRidge"
+		node.mesh = mesh
+		node.position = ridge[0]
+		node.scale = ridge[1]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(node)
 
 func _add_roads() -> void:
 	# Broad, low-contrast tracks connect the named combat sectors.
