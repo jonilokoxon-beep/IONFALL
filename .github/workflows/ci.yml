@@ -85,7 +85,7 @@ jobs:
       - name: Smoke test the exported game as a server (every map and mode)
         run: |
           set -euo pipefail
-          for map in station spire foundry; do
+          for map in station spire foundry red_canyon; do
             for mode in ffa tdm ctf waves; do
               timeout 60 build/linux/vantafront.x86_64 --headless -- --server --map $map --mode $mode --no-discovery --smoke-test 2>&1 | tee smoke.log
               grep -q "native rewind on" smoke.log
