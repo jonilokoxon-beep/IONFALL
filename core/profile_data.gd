@@ -32,6 +32,7 @@ static func fresh() -> ProfileData:
 		"stats": _empty_stats(),
 		"applied_results": [],
 		"unconfirmed_results": 0,
+		"cosmetics": {"owned": [], "equipped": {}},
 	}
 	return p
 
@@ -117,6 +118,10 @@ func _normalize() -> void:
 	data.xp = int(data.get("xp", 0))
 	data.unconfirmed_results = int(data.get("unconfirmed_results", 0))
 	data.applied_results = Array(data.get("applied_results", []))
+	var cosmetics: Dictionary = data.get("cosmetics", {})
+	cosmetics["owned"] = Array(cosmetics.get("owned", []))
+	cosmetics["equipped"] = Dictionary(cosmetics.get("equipped", {}))
+	data.cosmetics = cosmetics
 
 
 # --- Progress ---
