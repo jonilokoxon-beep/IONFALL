@@ -94,7 +94,7 @@ static func spawn_points() -> Array[Transform3D]:
 	for p in [
 		Vector3(-118,0.1,-82), Vector3(118,0.1,82), Vector3(-118,0.1,82), Vector3(118,0.1,-82),
 		Vector3(-82,0.1,0), Vector3(82,0.1,0), Vector3(0,0.1,-94), Vector3(0,0.1,94),
-		Vector3(-62,0.1,-58), Vector3(62,0.1,58), Vector3(-62,0.1,58), Vector3(62,0.1,-58)
+		Vector3(-62,0.1,-58), Vector3(62,0.1,58), Vector3(-70,0.1,70), Vector3(70,0.1,-70)
 	]:
 		out.append(Transform3D(Basis(Vector3.UP, atan2(-p.x, -p.z)), p))
 	return out
