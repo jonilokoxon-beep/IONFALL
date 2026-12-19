@@ -128,4 +128,4 @@ func test_every_existing_ramp_can_be_climbed() -> void:
 		gameplay.queue_free()
 		world.queue_free()
 		await wait_physics_frames(2)
-	assert_true(maps_with_ramps >= 0, "Ramp traversal test ran")
+	assert_gt(maps_with_ramps, 0, "At least one playable map should define traversable ramps")
