@@ -82,10 +82,10 @@ static func rocks() -> Array:
 		[Vector3(60, 1.5, 98), Vector3(12, 2.8, 5), Vector3(0, -15, -5), 2],
 		[Vector3(-128, 1.3, 0), Vector3(6, 2.6, 8), Vector3(0, 28, 0), 1],
 		[Vector3(128, 1.3, 0), Vector3(6, 2.6, 8), Vector3(0, -28, 0), 1],
-		[Vector3(-52, 1.8, -54), Vector3(7, 3.2, 5), Vector3(0, 32, 0), 0],
-		[Vector3(54, 1.8, 55), Vector3(7, 3.2, 5), Vector3(0, -32, 0), 0],
-		[Vector3(-53, 1.4, 55), Vector3(8, 2.8, 6), Vector3(0, 12, 0), 2],
-		[Vector3(53, 1.4, -55), Vector3(8, 2.8, 6), Vector3(0, -12, 0), 2]
+		[Vector3(-48, 1.8, -42), Vector3(7, 3.2, 5), Vector3(0, 32, 0), 0],
+		[Vector3(48, 1.8, 42), Vector3(7, 3.2, 5), Vector3(0, -32, 0), 0],
+		[Vector3(-48, 1.4, 42), Vector3(8, 2.8, 6), Vector3(0, 12, 0), 2],
+		[Vector3(48, 1.4, -42), Vector3(8, 2.8, 6), Vector3(0, -12, 0), 2]
 	]
 
 
