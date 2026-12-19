@@ -42,7 +42,7 @@ enabled=PackedStringArray("res://addons/ionfall_android/plugin.cfg", "res://addo
 
 [internationalization]
 
-locale/translations=PackedStringArray()
+locale/translations=PackedStringArray("res://locale/strings.en.translation")
 locale/translations.dedicated_server=PackedStringArray()
 
 [physics]
