@@ -11,7 +11,7 @@
 - Purchase control remains disabled. Prices are display metadata only.
 - No fake transactions, real-money checkout, premium-currency balance, or successful-payment messaging.
 
-## Existing local progression
+## Phase 2 — local inventory foundation\n\n- Profile save now includes backward-compatible cosmetic ownership and equipped-slot data.\n- Local inventory validates catalog IDs, rejects duplicate unlocks, and only equips owned cosmetics into compatible cosmetic slots.\n- Equip/ownership survives the existing checksummed profile serialization.\n- This is local/offline progression only; it is not secure ownership for online or paid items.\n- Store purchases remain disabled; no currency is granted and no transaction is simulated.\n\n## Existing local progression
 
 The project already has local XP/levels and unlock logic in `core/profile_data.gd` and `core/unlocks.gd`. The existing character, color and primary-weapon customization in `ui/main_menu/customize_view.gd` is preserved. Store cosmetics are not yet connected to those live render slots.
 
@@ -30,4 +30,4 @@ The client is presentation only. A backend must authenticate the player, return 
 
 ## Current status
 
-The storefront now has catalog browsing, category filters, search and item details. Inventory/equip persistence, live cosmetic rendering, backend, battle pass and real-money payments are not implemented. Real-money purchases are NOT enabled.
+The storefront has catalog browsing, category filters, search and item details. Local inventory ownership/equip persistence is implemented as an offline foundation. Live cosmetic rendering, backend, battle pass and real-money payments are not implemented. Real-money purchases are NOT enabled.
