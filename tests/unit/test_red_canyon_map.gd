@@ -60,7 +60,7 @@ func test_every_spawn_is_reachable_from_every_other() -> void:
 
 func test_low_mesas_are_present_in_the_baked_navigation_mesh() -> void:
 	assert_true(nav.ready_for_queries, "bot navigation finished baking")
-	for target in [Vector3(-24, 1.4, -9), Vector3(24, 1.4, 9)]:
+	for target in [Vector3(-30, 1.4, -9), Vector3(30, 1.4, 9)]:
 		var nearest := nav.closest_point(target)
 		assert_lt(nearest.distance_to(target), 0.75, "mesa top %s is navigable" % target)
 
@@ -73,4 +73,4 @@ func test_flag_bases_have_ground_and_headroom() -> void:
 		if not hit.is_empty():
 			assert_almost_eq(hit.position.y, p.y, 0.05)
 		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.1, p + Vector3.UP * 2.5, Sim.LAYER_WORLD))
-		assert_true(up.is_empty(), "flag base %s has headroom")
+		assert_true(up.is_empty(), "flag base %s has headroom" % p)

@@ -2,7 +2,7 @@ class_name RedCanyonLayout
 extends RefCounted
 ## RED CANYON: large outdoor desert combat arena, 128 x 96 m.
 ## Collision and presentation use this single layout source. This map intentionally
-## uses grounded cover and open lanes rather than ramp/raised-mesa traversal.
+## uses mantle-height mesas instead of adding a new ramp movement system.
 
 enum Kind { FLOOR, WALL, COVER, PLATFORM, RAMP }
 
@@ -20,7 +20,6 @@ static func boxes() -> Array:
 		[Kind.COVER, Vector3(-38, 2, 24), Vector3(18, 4, 9), Vector3(0, -18, 0)],
 		[Kind.COVER, Vector3(38, 2, -24), Vector3(18, 4, 9), Vector3(0, 18, 0)],
 		# Forward outposts and hard cover.
-		[Kind.COVER, Vector3(-48, 1.5, 0), Vector3(10, 3, 10), Vector3.ZERO],
 		# Three-sided forward bases, open toward the centre lane.
 		[Kind.COVER, Vector3(-56, 1.25, 0), Vector3(1, 2.5, 14), Vector3.ZERO],
 		[Kind.COVER, Vector3(-51, 1.25, -6.5), Vector3(10, 2.5, 1), Vector3.ZERO],
@@ -49,10 +48,10 @@ static func boxes() -> Array:
 ## The same data drives visual meshes and static collision.
 static func rocks() -> Array:
 	return [
-		[Vector3(-57, 1.5, -34), Vector3(7, 2.8, 5), Vector3(4, 18, -6), 0],
-		[Vector3(-47, 1.2, 39), Vector3(5, 2.3, 7), Vector3(-5, -22, 8), 1],
-		[Vector3(57, 1.5, 34), Vector3(7, 2.8, 5), Vector3(-4, -18, 6), 0],
-		[Vector3(47, 1.2, -39), Vector3(5, 2.3, 7), Vector3(5, 22, -8), 1],
+		[Vector3(-58, 1.5, -16), Vector3(7, 2.8, 5), Vector3(4, 18, -6), 0],
+		[Vector3(-40, 1.2, 40), Vector3(5, 2.3, 7), Vector3(-5, -22, 8), 1],
+		[Vector3(58, 1.5, 16), Vector3(7, 2.8, 5), Vector3(-4, -18, 6), 0],
+		[Vector3(40, 1.2, -40), Vector3(5, 2.3, 7), Vector3(5, 22, -8), 1],
 		[Vector3(-12, 1.15, -43), Vector3(8, 2.1, 4.5), Vector3(0, 15, 5), 2],
 		[Vector3(12, 1.15, 43), Vector3(8, 2.1, 4.5), Vector3(0, -15, -5), 2],
 		[Vector3(-60, 1.0, 0), Vector3(4.5, 1.9, 6), Vector3(0, 28, 0), 1],

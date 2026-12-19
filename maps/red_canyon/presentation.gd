@@ -41,7 +41,6 @@ func _add_rock_clusters() -> void:
 	mesh.rings = 4
 	mesh.radius = 1.0
 	mesh.height = 2.0
-	mesh.smooth_faces = false
 	var colors := [
 		Color(0.34, 0.17, 0.105),
 		Color(0.43, 0.235, 0.14),
