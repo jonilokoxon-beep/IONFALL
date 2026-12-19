@@ -1,7 +1,8 @@
 class_name RedCanyonLayout
 extends RefCounted
 ## RED CANYON: large outdoor desert combat arena, 128 x 96 m.
-## Collision and presentation use this single layout source.
+## Collision and presentation use this single layout source. This map intentionally
+## uses grounded cover and open lanes rather than ramp/raised-mesa traversal.
 
 enum Kind { FLOOR, WALL, COVER, PLATFORM, RAMP }
 
@@ -13,11 +14,7 @@ static func boxes() -> Array:
 		[Kind.WALL, Vector3(0, 12, 49), Vector3(132, 24, 2), Vector3.ZERO],
 		[Kind.WALL, Vector3(-65, 12, 0), Vector3(2, 24, 100), Vector3.ZERO],
 		[Kind.WALL, Vector3(65, 12, 0), Vector3(2, 24, 100), Vector3.ZERO],
-		# High central mesa and broad access ramps.
-		[Kind.PLATFORM, Vector3(0, 5, 0), Vector3(22, 10, 18), Vector3.ZERO],
-		[Kind.RAMP, Vector3(0, 0, -18), Vector3(12, 2, 24), Vector3(-12, 0, 0)],
-		[Kind.RAMP, Vector3(0, 0, 18), Vector3(12, 2, 24), Vector3(12, 0, 0)],
-		# Rocky ridges and canyon shoulders, leave wide combat lanes between.
+		# Ground-level rocky ridges and canyon shoulders, with wide combat lanes.
 		[Kind.COVER, Vector3(-42, 3, -22), Vector3(22, 6, 12), Vector3(0, 25, 0)],
 		[Kind.COVER, Vector3(42, 3, 22), Vector3(22, 6, 12), Vector3(0, -25, 0)],
 		[Kind.COVER, Vector3(-38, 2, 24), Vector3(18, 4, 9), Vector3(0, -18, 0)],
