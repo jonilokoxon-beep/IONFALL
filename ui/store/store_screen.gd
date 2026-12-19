@@ -28,9 +28,11 @@ func _ready() -> void:
 	_category.add_item("WEAPON CAMO")
 	_category.add_item("EMBLEMS")
 	_category.add_item("PLAYER TITLES")
+	_category.select(0)
 	_view.clear()
 	_view.add_item("CATALOG")
 	_view.add_item("MY INVENTORY")
+	_view.select(0)
 	_category.item_selected.connect(_refresh_catalog)
 	_search.text_changed.connect(_refresh_catalog)
 	_view.item_selected.connect(_on_view_selected)
@@ -125,6 +127,7 @@ func _on_equip_pressed() -> void:
 	if selected.is_empty() or not _inventory_view or Profile.read_only:
 		return
 	var item: Dictionary = _visible_items[selected[0]]
+	var previous_inventory: Dictionary = Profile.data.data.get("cosmetics", {}).duplicate(true)
 	var ok := false
 	if _is_equipped(item):
 		var slot := str(CosmeticInventory.SLOT_BY_TYPE.get(str(item.type), ""))
@@ -136,6 +139,7 @@ func _on_equip_pressed() -> void:
 		return
 	var save_error: Error = Profile.save()
 	if save_error != OK:
+		Profile.data.data["cosmetics"] = previous_inventory
 		_status.text = "CHANGE NOT SAVED  •  PROFILE IS READ-ONLY OR STORAGE IS UNAVAILABLE"
 	else:
 		_status.text = "LOCAL LOADOUT UPDATED  •  VISUAL MATCH INTEGRATION IS A SEPARATE NEXT STEP"
