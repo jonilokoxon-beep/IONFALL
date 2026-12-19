@@ -1,6 +1,6 @@
 extends Control
-## VANTAFRONT cosmetics storefront and local inventory.
-## Purchases remain disabled until a trusted backend and payment provider exist.
+## VANTAFRONT ARMORY: featured cosmetics, searchable catalog and local inventory.
+## No fake checkout: all purchases stay disabled until trusted commerce exists.
 
 @onready var _items: ItemList = %CatalogList
 @onready var _details: RichTextLabel = %ItemDetails
@@ -10,6 +10,7 @@ extends Control
 @onready var _category: OptionButton = %CategoryFilter
 @onready var _search: LineEdit = %SearchField
 @onready var _view: OptionButton = %ViewFilter
+@onready var _featured: Label = %FeaturedDrop
 
 var _catalog: Array[Dictionary] = []
 var _visible_items: Array[Dictionary] = []
@@ -19,19 +20,17 @@ var _inventory_view := false
 func _ready() -> void:
 	_catalog = CosmeticStore.all_items()
 	_buy.disabled = true
-	_buy.text = "PURCHASES OFFLINE"
+	_buy.text = "COMPRAS PRÓXIMAMENTE"
 	_equip.disabled = true
-	_status.text = "VANTAFRONT STORE  •  COSMETIC ITEMS ONLY  •  LOCAL OFFLINE INVENTORY"
+	_status.text = "16 OBJETOS  •  COSMÉTICOS  •  VISTA PREVIA LOCAL"
+	_featured.text = "DESTACADOS  /  " + _featured_names()
 	_category.clear()
-	_category.add_item("ALL ITEMS")
-	_category.add_item("SOLDIER / ARMOR")
-	_category.add_item("WEAPON CAMO")
-	_category.add_item("EMBLEMS")
-	_category.add_item("PLAYER TITLES")
+	for label in ["TODOS LOS OBJETOS", "SOLDADO / ARMADURA", "CAMUFLAJE DE ARMA", "EMBLEMAS", "TÍTULOS"]:
+		_category.add_item(label)
 	_category.select(0)
 	_view.clear()
-	_view.add_item("CATALOG")
-	_view.add_item("MY INVENTORY")
+	_view.add_item("CATÁLOGO")
+	_view.add_item("MI INVENTARIO")
 	_view.select(0)
 	_category.item_selected.connect(_refresh_catalog)
 	_search.text_changed.connect(_refresh_catalog)
@@ -41,11 +40,20 @@ func _ready() -> void:
 	_refresh_catalog()
 
 
+func _featured_names() -> String:
+	var names := PackedStringArray()
+	for item in _catalog:
+		if bool(item.get("featured", false)):
+			names.append(str(item.name))
+	return "  •  ".join(names)
+
+
 func _on_view_selected(index: int) -> void:
 	_inventory_view = index == 1
 	_category.visible = not _inventory_view
 	_search.visible = not _inventory_view
 	_equip.visible = _inventory_view
+	_featured.visible = not _inventory_view
 	_refresh_catalog()
 
 
@@ -63,13 +71,14 @@ func _refresh_catalog(_unused: Variant = null) -> void:
 		if not _inventory_view and not query.is_empty() and not searchable.contains(query):
 			continue
 		_visible_items.append(item)
-		var suffix := "  •  EQUIPPED" if _is_equipped(item) else ("  •  OWNED" if owned.has(str(item.id)) else "")
-		var label := "%s%s" % [item.name, suffix] if _inventory_view else "%s   •   %s %d%s" % [item.name, item.currency, item.price_coins, suffix]
+		var suffix := "  •  EQUIPADO" if _is_equipped(item) else ("  •  OBTENIDO" if owned.has(str(item.id)) else "")
+		var tag := "  ★ DESTACADO" if bool(item.get("featured", false)) else ("  NUEVO" if bool(item.get("new", false)) else "")
+		var label := "%s%s" % [item.name, suffix] if _inventory_view else "%s  •  %s %d%s%s" % [item.name, item.currency, item.price_coins, tag, suffix]
 		_items.add_item(label)
 	if _visible_items.is_empty():
-		_details.text = "[b]%s[/b]\n%s" % [
-			"INVENTORY EMPTY" if _inventory_view else "NO ITEMS FOUND",
-			"Cosmetics earned locally will appear here." if _inventory_view else "Try another category or search."
+		_details.text = "[font_size=22][b]%s[/b][/font_size]\n%s" % [
+			"INVENTARIO VACÍO" if _inventory_view else "NO HAY OBJETOS",
+			"Los cosméticos desbloqueados aparecerán aquí." if _inventory_view else "Prueba otra categoría o búsqueda."
 		]
 		_equip.disabled = true
 		_buy.disabled = true
@@ -102,24 +111,19 @@ func _show_item(index: int) -> void:
 		return
 	var item: Dictionary = _visible_items[index]
 	var rarity := str(item.rarity).to_upper()
-	if _inventory_view:
-		var state := "CURRENTLY EQUIPPED" if _is_equipped(item) else "OWNED • NOT EQUIPPED"
-		_details.text = "[font_size=22][b]%s[/b][/font_size]\n[color=#aab4c2]%s  •  %s[/color]\n\n%s\n\n[b]STATUS[/b]  %s\n[b]SLOT[/b]  %s\n\n[color=#e3b45b]LOCAL OFFLINE INVENTORY[/color]\nOwnership is stored on this device and is not verified for online play." % [
-			item.name, rarity, str(item.type).replace("_", " ").to_upper(),
-			item.description, state, str(CosmeticInventory.SLOT_BY_TYPE.get(str(item.type), "unknown")).to_upper()
-		]
-		_equip.text = "UNEQUIP ITEM" if _is_equipped(item) else "EQUIP ITEM"
-		_equip.disabled = Profile.read_only
-	else:
-		var price := "FOUNDER EXCLUSIVE" if item.id == "founder_sentinel" else "%s %d" % [item.currency, item.price_coins]
-		var owned_item := CosmeticInventory.is_owned(Profile.data, str(item.id))
-		_details.text = "[font_size=22][b]%s[/b][/font_size]\n[color=#aab4c2]%s  •  %s[/color]\n\n%s\n\n[b]PRICE[/b]  %s\n[b]TYPE[/b]  %s\n[b]OWNERSHIP[/b]  %s\n\n[color=#e3b45b]COSMETIC ONLY[/color]\nNo gameplay advantage. Purchases are not available in this offline preview." % [
-			item.name, rarity, str(item.type).replace("_", " ").to_upper(),
-			item.description, price, str(item.type).replace("_", " "),
-			"OWNED LOCALLY" if owned_item else "NOT OWNED"
-		]
-		_equip.disabled = true
+	var owned := CosmeticInventory.is_owned(Profile.data, str(item.id))
+	var slot := str(CosmeticInventory.SLOT_BY_TYPE.get(str(item.type), "unknown")).to_upper()
+	var state := "EQUIPADO" if _is_equipped(item) else ("EN TU INVENTARIO" if owned else "NO DESBLOQUEADO")
+	var price := "EXCLUSIVO DE FUNDADOR" if item.id == "founder_sentinel" else "%s %d" % [item.currency, item.price_coins]
+	var tag := "  •  DESTACADO" if bool(item.get("featured", false)) else ("  •  NUEVO" if bool(item.get("new", false)) else "")
+	_details.text = "[font_size=26][b]%s[/b][/font_size]\n[color=#e3a64b]%s%s[/color]  •  %s\n\n%s\n\n[b]PRECIO[/b]  %s\n[b]CATEGORÍA[/b]  %s\n[b]ESTADO[/b]  %s\n\n[color=#e3a64b]SOLO COSMÉTICO[/color]\nNo ofrece ventajas de juego. La tienda está en modo de vista previa; las compras y la moneda aún no están conectadas a un servidor seguro." % [
+		item.name, rarity, tag, str(item.type).replace("_", " ").to_upper(),
+		item.description, price, slot, state
+	]
+	_equip.text = "QUITAR EQUIPAMIENTO" if _is_equipped(item) else "EQUIPAR OBJETO"
+	_equip.disabled = not _inventory_view or Profile.read_only or not owned
 	_buy.disabled = true
+	_buy.text = "COMPRAS PRÓXIMAMENTE"
 
 
 func _on_equip_pressed() -> void:
@@ -135,14 +139,14 @@ func _on_equip_pressed() -> void:
 	else:
 		ok = CosmeticInventory.equip(Profile.data, str(item.id))
 	if not ok:
-		_status.text = "INVENTORY UPDATE FAILED"
+		_status.text = "NO SE PUDO ACTUALIZAR EL INVENTARIO"
 		return
 	var save_error: Error = Profile.save()
 	if save_error != OK:
 		Profile.data.data["cosmetics"] = previous_inventory
-		_status.text = "CHANGE NOT SAVED  •  PROFILE IS READ-ONLY OR STORAGE IS UNAVAILABLE"
+		_status.text = "CAMBIO NO GUARDADO  •  ALMACENAMIENTO NO DISPONIBLE"
 	else:
-		_status.text = "LOCAL LOADOUT UPDATED  •  VISUAL MATCH INTEGRATION IS A SEPARATE NEXT STEP"
+		_status.text = "EQUIPAMIENTO LOCAL ACTUALIZADO"
 	_refresh_catalog()
 
 

@@ -1,14 +1,21 @@
 # Map 4: RED CANYON
 
-RED CANYON is an outdoor desert arena built around long sightlines, staggered cover and two low rock mesas. The layout keeps the existing 132 × 100 m collision field and spawn set, with two 1.4 m raised ledges that use the game's existing mantle traversal rather than new ramp mechanics.
+RED CANYON is the first expanded VANTAFRONT battlefield, not a compact test arena. Its connected 280 × 220 m play space is organized around five readable combat sectors:
 
-- Warm sandstone environment, directional sunlight and distance fog.
-- Low-poly boulder clusters with matching static collision.
-- Two forward bases with three-sided defensive cover and an open centre-facing entrance.
-- Two low mesas with mantle-height access and cover on their upper surfaces.
-- Open central and side lanes, scattered rock cover and symmetric spawn positions.
-- CTF flag bases are placed inside the forward bases with clear headroom.
+- **West Outpost:** fortified desert base with multiple entry lines and smaller service buildings.
+- **Central Refinery:** industrial landmark, interior combat spaces, stacks and broken sightlines.
+- **East Relay:** mirrored forward installation with a tall communications landmark.
+- **North Quarry:** separated industrial compounds, rock formations and a broad approach road.
+- **South Dryworks:** paired compounds around a dry river route and long-range flank options.
+
+World design:
+- Broad convoy road and north/south dry-wash routes connect the sectors.
+- Multiple exposed, covered and interior routes create meaningful rotations.
+- Buildings have open entrances and interior dividers; no new movement mechanic or ramp system is required.
+- Low sandstone mesas remain within the existing mantle height.
+- Distant canyon rims, low-poly boulder clusters, silos, refinery stacks and relay beacons establish long-range visual landmarks.
+- CTF flag bases and power-weapon pickup locations are distributed across the two forward installations and central refinery.
 - Collision and presentation share `maps/red_canyon/red_canyon_layout.gd` data.
-- The map remains built from lightweight procedural meshes; no external high-resolution assets or baked lightmap dependency.
+- Geometry remains procedural and low-poly to protect the existing mobile/desktop performance profile.
 
-The map's bot navigation is baked at runtime from gameplay collision by `BotNavigation`. The RED CANYON unit tests check spawn clearance, ground contact, bot reachability between spawns, and objective placement.
+The map's bot navigation is baked at runtime from gameplay collision by `BotNavigation`. Unit coverage checks the expanded footprint, structure count, spawn clearance, ground contact, bot reachability between every spawn, mesa navigation and objective placement. A full client-side visual playtest is still required before calling the map release-ready.

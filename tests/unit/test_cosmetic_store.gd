@@ -1,7 +1,8 @@
 extends GutTest
 ## Store catalog and offline inventory must remain cosmetic-only.
 
-func test_catalog_items_are_cosmetic_only() -> void:
+func test_catalog_has_a_real_selection_of_cosmetics() -> void:
+	assert_gte(CosmeticStore.item_count(), 16, "store should not feel like a five-item placeholder")
 	for item in CosmeticStore.all_items():
 		assert_true(bool(item.get("cosmetic_only", false)), "catalog item must be cosmetic")
 		assert_false(str(item.id).is_empty())

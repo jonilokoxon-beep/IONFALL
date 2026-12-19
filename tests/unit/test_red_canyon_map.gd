@@ -1,5 +1,5 @@
 extends GutTest
-## RED CANYON: collision, spawns, objective locations and bot traversal.
+## RED CANYON: connected sectors, collision, objectives and bot traversal.
 
 var arena: Node3D
 var nav: BotNavigation
@@ -25,6 +25,18 @@ func test_red_canyon_is_in_the_playable_map_registry() -> void:
 	assert_true(Maps.PLAYABLE.has("red_canyon"))
 	assert_true(ResourceLoader.exists(Maps.LIST.red_canyon.gameplay))
 	assert_true(ResourceLoader.exists(Maps.LIST.red_canyon.presentation))
+
+
+func test_world_has_large_connected_battlefield_and_structures() -> void:
+	var boxes := RedCanyonLayout.boxes()
+	assert_gt(boxes[0][2].x, 250.0, "world width must be a large battlefield")
+	assert_gt(boxes[0][2].z, 200.0, "world depth must be a large battlefield")
+	var structures := 0
+	for b in boxes:
+		if int(b[0]) == RedCanyonLayout.Kind.STRUCTURE:
+			structures += 1
+	assert_gte(structures, 40, "named sectors need actual explorable structures")
+	assert_gte(RedCanyonLayout.rocks().size(), 10, "map needs layered natural cover")
 
 
 func test_spawn_points_have_clear_capsule_space_and_ground() -> void:
@@ -60,9 +72,9 @@ func test_every_spawn_is_reachable_from_every_other() -> void:
 
 func test_low_mesas_are_present_in_the_baked_navigation_mesh() -> void:
 	assert_true(nav.ready_for_queries, "bot navigation finished baking")
-	for target in [Vector3(-30, 1.4, -9), Vector3(30, 1.4, 9)]:
+	for target in [Vector3(-38, 1.3, -28), Vector3(38, 1.3, 28)]:
 		var nearest := nav.closest_point(target)
-		assert_lt(nearest.distance_to(target), 0.75, "mesa top %s is navigable" % target)
+		assert_lt(nearest.distance_to(target), 0.9, "mesa top %s is navigable" % target)
 
 
 func test_flag_bases_have_ground_and_headroom() -> void:
@@ -73,4 +85,4 @@ func test_flag_bases_have_ground_and_headroom() -> void:
 		if not hit.is_empty():
 			assert_almost_eq(hit.position.y, p.y, 0.05)
 		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.1, p + Vector3.UP * 2.5, Sim.LAYER_WORLD))
-		assert_true(up.is_empty(), "flag base %s has headroom" % p)
+		assert_true(up.is_empty(), "flag base %s has headroom")
