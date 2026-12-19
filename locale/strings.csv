@@ -382,3 +382,6 @@ TIP_POWER,The Rail Sniper and Arc Launcher are power weapons: find them on the m
 TIP_GRENADE,A frag grenade flushes enemies out of cover.
 TIP_CTF,"In Capture the Flag, three captures win."
 TIP_BOTS,Bots fill empty places. Pick their number and difficulty next to the map.
+
+MAP_RED_CANYON,RED CANYON
+MAP_RED_CANYON_BLURB,Open desert battlefield with canyon ridges and long sightlines
