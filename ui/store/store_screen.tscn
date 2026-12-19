@@ -47,3 +47,9 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "PURCHASES OFFLINE"
 disabled = true
+
+[node name="BackButton" type="Button" parent="Panel/Content"]
+layout_mode = 2
+text = "BACK TO MENU"
+
+[connection signal="pressed" from="Panel/Content/BackButton" to="." method="_on_back_pressed"]
