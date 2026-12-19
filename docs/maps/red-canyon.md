@@ -1,21 +1,48 @@
 # Map 4: RED CANYON
 
-RED CANYON is the first expanded VANTAFRONT battlefield, not a compact test arena. Its connected 280 × 220 m play space is organized around five readable combat sectors:
+A large open desert battlefield, **192 × 128 m** of play space (about 11× Vesper
+Foundry), mirror-symmetric in X so the west team (cyan, team 0) and the east
+team (orange, team 1) get the same map, and symmetric in Z for free-for-all.
 
-- **West Outpost:** fortified desert base with multiple entry lines and smaller service buildings.
-- **Central Refinery:** industrial landmark, interior combat spaces, stacks and broken sightlines.
-- **East Relay:** mirrored forward installation with a tall communications landmark.
-- **North Quarry:** separated industrial compounds, rock formations and a broad approach road.
-- **South Dryworks:** paired compounds around a dry river route and long-range flank options.
+- **Forts** (x ±62…96): a walled courtyard per team with a wide front gate
+  and a side gate on each flank. The flag base is in the middle of the
+  courtyard (`flag_bases()`, x = ±84), with low walls in front of it and two
+  raised barracks roofs (top 4.5 m) reached by ramps. Eight spawns each.
+- **Anvil** (centre): a 30 × 24 m mesa, top 6 m, climbed by a broad ramp from
+  the north and the south; its east and west faces are sheer. The Rail Sniper
+  sits on top.
+- **Canyon lanes** (north and south): tall rock ridges split each flank lane
+  from the open centre, broken by breaches in front of the Anvil's ramps and
+  halfway to each fort. One Arc Launcher per lane.
+- **Overwatch plateaus** (top 4.5 m) on the open field in front of each fort
+  gate: long sightlines onto the gate, ramps from the north and south.
+- **Open field**: boulders and low walls to cross it under fire; grenades at
+  fixed spots (`pickup_spots()`).
 
-World design:
-- Broad convoy road and north/south dry-wash routes connect the sectors.
-- Multiple exposed, covered and interior routes create meaningful rotations.
-- Buildings have open entrances and interior dividers; no new movement mechanic or ramp system is required.
-- Low sandstone mesas remain within the existing mantle height.
-- Distant canyon rims, low-poly boulder clusters, silos, refinery stacks and relay beacons establish long-range visual landmarks.
-- CTF flag bases and power-weapon pickup locations are distributed across the two forward installations and central refinery.
-- Collision and presentation share `maps/red_canyon/red_canyon_layout.gd` data.
-- Geometry remains procedural and low-poly to protect the existing mobile/desktop performance profile.
+All ramps are 20° wedges whose top surface starts exactly on the floor and
+ends flush with their platform (`RedCanyonLayout.ramp()`), solid down to the
+floor (no gap or tunnel underneath), so `tests/unit/test_ramps.gd` and the bot
+navigation treat them like every other map's ramps.
 
-The map's bot navigation is baked at runtime from gameplay collision by `BotNavigation`. Unit coverage checks the expanded footprint, structure count, spawn clearance, ground contact, bot reachability between every spawn, mesa navigation and objective placement. A full client-side visual playtest is still required before calling the map release-ready.
+## Build
+
+`maps/red_canyon/red_canyon_layout.gd` is the single source: collision boxes,
+visual-only decor, spawns, pickups and flag bases. `gameplay.gd` turns the
+boxes into collision for the server; `presentation.gd` builds the look at load
+time: the geometry is merged into one mesh per surface type (a handful of draw
+calls), `rock.gdshader` is a colour-only triplanar shader (sedimentary strata,
+grain, sand cap), with a procedural sky, a low warm sun, haze, and cyan/orange
+trim on the two forts. No baked lightmap and no textures.
+
+`tests/unit/test_red_canyon_map.gd` checks spawns, flags and pickups on free
+ground, that bots can reach every spawn, flag, pickup and the raised mesa,
+plateaus and roofs, the mirror symmetry, the box budget and the presentation.
+
+## Known limitations
+
+- The look is stylised and procedural (boxes with a good shader), not hand
+  modelled rock; there are no dust particles or animated props yet.
+- Navigation and balance were validated with the simulation and bots, not with
+  human playtests; the CTF flag run (fort to fort) and the Anvil's pull should
+  be tuned after real matches.
+- Capture the thumbnail again (`ui/maps/red_canyon.png`) after big look changes.

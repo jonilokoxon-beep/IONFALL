@@ -1,175 +1,155 @@
 extends Node3D
-## RED CANYON visual world: five readable sectors, layered desert silhouettes.
+## RED CANYON presentation: a warm desert battlefield built at load time from
+## RedCanyonLayout. Geometry is merged into one mesh per surface type (a
+## handful of draw calls, friendly to the Mobile renderer), rock and sand use
+## one triplanar shader with sedimentary banding, and the sky, sun and haze
+## give the map its own look. No baked lightmap or large textures are needed.
 
-const SAND := Color(0.48, 0.31, 0.16)
-const ROCK := Color(0.36, 0.20, 0.11)
-const WALL := Color(0.27, 0.25, 0.22)
-const METAL := Color(0.19, 0.22, 0.24)
-const ORANGE := Color(0.92, 0.34, 0.09)
+const ROCK_SHADER := preload("res://maps/red_canyon/rock.gdshader")
+
+const SAND := Color(0.74, 0.52, 0.30)
+const SAND_DARK := Color(0.55, 0.36, 0.20)
+const CLIFF_A := Color(0.52, 0.26, 0.14)
+const CLIFF_B := Color(0.74, 0.40, 0.21)
+const CLIFF_C := Color(0.36, 0.17, 0.10)
+const MESA_A := Color(0.66, 0.36, 0.19)
+const MESA_B := Color(0.82, 0.52, 0.28)
+const GRAPHITE := Color(0.15, 0.16, 0.18)
+const TEAM_WEST := Color(0.35, 0.9, 1.0)  ## GameMode.TEAM_PALETTE[0], cyan
+const TEAM_EAST := Color(1.0, 0.6, 0.25)  ## GameMode.TEAM_PALETTE[1], orange
+
 
 func _ready() -> void:
 	_build_environment()
-	for b in RedCanyonLayout.boxes():
-		var kind: int = b[0]
-		match kind:
-			RedCanyonLayout.Kind.FLOOR:
-				_add_box("DesertGround", b[1], b[2], SAND)
-			RedCanyonLayout.Kind.WALL:
-				pass # Collision-only perimeter; natural cliff silhouettes are rendered separately.
-			RedCanyonLayout.Kind.PLATFORM:
-				_add_box("SandstoneMesa", b[1], b[2], Color(0.57, 0.36, 0.19), b[3])
-			RedCanyonLayout.Kind.COVER:
-				_add_box("BattlefieldCover", b[1], b[2], Color(0.39, 0.25, 0.15), b[3])
-			RedCanyonLayout.Kind.STRUCTURE:
-				_add_box("RuinedFacility", b[1], b[2], METAL, b[3])
-	_add_rock_clusters()
-	_add_cliff_rims()
-	_add_roads()
-	_add_sector_landmarks()
+	_build_geometry()
 
 
 func _build_environment() -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.20, 0.36, 0.62)
+	sky_mat.sky_horizon_color = Color(0.96, 0.70, 0.48)
+	sky_mat.ground_horizon_color = Color(0.86, 0.58, 0.38)
+	sky_mat.ground_bottom_color = Color(0.40, 0.26, 0.17)
+	sky_mat.sky_curve = 0.22
+	sky_mat.sun_angle_max = 28.0
+	sky_mat.sun_curve = 0.12
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.58, 0.38, 0.22)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.82, 0.66, 0.46)
-	env.ambient_light_energy = 1.0
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.85
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.72, 0.49, 0.29)
-	env.fog_density = 0.00075
+	env.fog_light_color = Color(0.88, 0.62, 0.42)
+	env.fog_light_energy = 1.0
+	env.fog_density = 0.0021
+	env.fog_sun_scatter = 0.3
+	env.fog_sky_affect = 0.35
 	var world := WorldEnvironment.new()
+	world.name = "CanyonEnvironment"
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, 32, 0)
-	sun.light_color = Color(1.0, 0.78, 0.53)
+	sun.name = "Sun"
+	sun.rotation_degrees = Vector3(-34.0, 58.0, 0.0)
+	sun.light_color = Color(1.0, 0.80, 0.58)
 	sun.light_energy = 1.55
 	sun.shadow_enabled = true
+	sun.shadow_bias = 0.06
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 150.0
 	add_child(sun)
 
 
-func _add_rock_clusters() -> void:
-	var mesh := SphereMesh.new()
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	mesh.radius = 1.0
-	mesh.height = 2.0
-	var colors := [ROCK, Color(0.43, 0.235, 0.14), Color(0.51, 0.30, 0.18)]
-	var materials: Array[StandardMaterial3D] = []
-	for color in colors:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.roughness = 1.0
-		materials.append(mat)
-	for rock in RedCanyonLayout.rocks():
-		var node := MeshInstance3D.new()
-		node.name = "CanyonBoulder"
-		node.mesh = mesh
-		node.material_override = materials[int(rock[3])]
-		node.position = rock[0]
-		node.scale = rock[1]
-		node.rotation_degrees = rock[2]
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		add_child(node)
+func _build_geometry() -> void:
+	var surfaces := {}  ## kind -> SurfaceTool
+	for b: Array in RedCanyonLayout.boxes():
+		_append(surfaces, int(b[0]), b[1], b[2], b[3])
+	var materials := {
+		RedCanyonLayout.Kind.FLOOR: _rock_material(SAND, SAND_DARK, SAND, 0.0, 0.5, 0.05),
+		RedCanyonLayout.Kind.WALL: _rock_material(CLIFF_A, CLIFF_B, CLIFF_C, 1.0, 1.0, 0.45),
+		RedCanyonLayout.Kind.PLATFORM: _rock_material(MESA_A, MESA_B, CLIFF_A, 1.0, 1.4, 0.55),
+		RedCanyonLayout.Kind.ROCK: _rock_material(CLIFF_A, MESA_B, CLIFF_C, 1.0, 2.2, 0.35),
+		RedCanyonLayout.Kind.COVER: _rock_material(CLIFF_C, CLIFF_A, SAND_DARK, 1.0, 2.0, 0.3),
+		RedCanyonLayout.Kind.RAMP: _rock_material(SAND, MESA_B, SAND_DARK, 0.4, 0.8, 0.9),
+		RedCanyonLayout.Kind.FORT: _fort_material(),
+	}
+	var names := {
+		RedCanyonLayout.Kind.FLOOR: "SandField", RedCanyonLayout.Kind.WALL: "CanyonCliffs",
+		RedCanyonLayout.Kind.PLATFORM: "Mesas", RedCanyonLayout.Kind.ROCK: "Boulders",
+		RedCanyonLayout.Kind.COVER: "RockCover", RedCanyonLayout.Kind.RAMP: "Ramps",
+		RedCanyonLayout.Kind.FORT: "FortWalls",
+	}
+	for kind: int in surfaces:
+		_add_mesh(names[kind], surfaces[kind], materials[kind], true)
+	_build_decor()
 
 
-
-func _add_cliff_rims() -> void:
-	var mesh := SphereMesh.new()
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	mesh.radius = 1.0
-	mesh.height = 2.0
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.31, 0.17, 0.105)
-	mat.roughness = 1.0
-	mesh.material = mat
-	var ridges := [
-		[Vector3(-126, 4.5, -82), Vector3(13, 8, 26)],
-		[Vector3(-129, 4.0, -28), Vector3(12, 7, 23)],
-		[Vector3(-127, 4.5, 38), Vector3(13, 8, 25)],
-		[Vector3(-124, 4.0, 84), Vector3(13, 7, 24)],
-		[Vector3(126, 4.5, -82), Vector3(13, 8, 26)],
-		[Vector3(129, 4.0, -28), Vector3(12, 7, 23)],
-		[Vector3(127, 4.5, 38), Vector3(13, 8, 25)],
-		[Vector3(124, 4.0, 84), Vector3(13, 7, 24)],
-		[Vector3(-76, 4.0, -101), Vector3(27, 7, 12)],
-		[Vector3(76, 4.0, -101), Vector3(27, 7, 12)],
-		[Vector3(-76, 4.0, 101), Vector3(27, 7, 12)],
-		[Vector3(76, 4.0, 101), Vector3(27, 7, 12)]
-	]
-	for ridge in ridges:
-		var node := MeshInstance3D.new()
-		node.name = "NaturalCanyonRidge"
-		node.mesh = mesh
-		node.position = ridge[0]
-		node.scale = ridge[1]
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		add_child(node)
-
-func _add_roads() -> void:
-	# Broad, low-contrast tracks connect the named combat sectors.
-	_add_box("WestEastConvoyRoad", Vector3(0, 0.015, 0), Vector3(214, 0.025, 5.5), Color(0.39, 0.27, 0.17))
-	_add_box("NorthSouthDryWash", Vector3(0, 0.02, 0), Vector3(5.0, 0.03, 174), Color(0.43, 0.29, 0.18))
-	_add_box("NorthAccessRoad", Vector3(0, 0.025, -70), Vector3(82, 0.035, 4.0), Color(0.42, 0.28, 0.17))
-	_add_box("SouthAccessRoad", Vector3(0, 0.025, 70), Vector3(82, 0.035, 4.0), Color(0.42, 0.28, 0.17))
+func _build_decor() -> void:
+	var groups := {}  ## tag -> SurfaceTool
+	for d: Array in RedCanyonLayout.decor():
+		_append(groups, d[4], d[1], d[2], d[3])
+	if groups.has(&"mesa"):
+		# Distant mesas: hazier and never shadowing the field.
+		var far := _rock_material(MESA_A, MESA_B, CLIFF_A, 1.0, 0.5, 0.2)
+		_add_mesh("DistantMesas", groups[&"mesa"], far, false)
+	if groups.has(&"far_ground"):
+		_add_mesh("FarGround", groups[&"far_ground"], _rock_material(SAND, SAND_DARK, SAND, 0.0, 0.25, 0.05), false)
+	if groups.has(&"trim_west"):
+		_add_mesh("TrimWest", groups[&"trim_west"], _trim_material(TEAM_WEST), false)
+	if groups.has(&"trim_east"):
+		_add_mesh("TrimEast", groups[&"trim_east"], _trim_material(TEAM_EAST), false)
 
 
-func _add_sector_landmarks() -> void:
-	# Low-poly refinery stacks and communication masts; decorative only.
-	_add_cylinder("RefineryStackA", Vector3(-8, 5.5, -7), 2.2, 11.0, METAL)
-	_add_cylinder("RefineryStackB", Vector3(8, 4.2, 7), 1.6, 8.4, WALL)
-	_add_cylinder("WestWaterTank", Vector3(-104, 6.0, -12), 5.0, 2.0, Color(0.25, 0.29, 0.31))
-	_add_cylinder("EastRelayTower", Vector3(104, 9.0, 12), 1.0, 18.0, METAL)
-	_add_cylinder("NorthQuarrySilo", Vector3(36, 4.5, -82), 3.0, 9.0, WALL)
-	_add_cylinder("SouthDryworksSilo", Vector3(-36, 4.5, 82), 3.0, 9.0, WALL)
-	for p in [Vector3(-104, 0, -12), Vector3(104, 0, 12), Vector3(0, 0, 0)]:
-		var beacon := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.45, 5.0, 0.45)
-		beacon.mesh = mesh
-		beacon.position = p + Vector3.UP * 2.5
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = ORANGE
-		mat.emission_enabled = true
-		mat.emission = ORANGE
-		mat.emission_energy_multiplier = 0.7
-		beacon.material_override = mat
-		add_child(beacon)
+func _append(into: Dictionary, key: Variant, pos: Vector3, size: Vector3, rot_deg: Vector3) -> void:
+	if not into.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		into[key] = st
+	var box := BoxMesh.new()
+	box.size = size
+	var xf := Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)), pos)
+	(into[key] as SurfaceTool).append_from(box, 0, xf)
 
 
-func _add_cylinder(label: String, pos: Vector3, radius: float, height: float, color: Color) -> void:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = height
-	mesh.radial_segments = 10
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.metallic = 0.25
-	mat.roughness = 0.82
-	mesh.material = mat
+func _add_mesh(label: String, st: SurfaceTool, mat: Material, casts_shadow: bool) -> void:
+	st.set_material(mat)
 	var node := MeshInstance3D.new()
 	node.name = label
-	node.mesh = mesh
-	node.position = pos
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	node.mesh = st.commit()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
 
-func _add_box(label: String, pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 1.0
-	mesh.material = mat
-	var node := MeshInstance3D.new()
-	node.name = label
-	node.mesh = mesh
-	node.position = pos
-	node.rotation_degrees = rot
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	add_child(node)
+func _rock_material(a: Color, b: Color, c: Color, banding: float, grain: float, cap: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = ROCK_SHADER
+	m.set_shader_parameter("color_a", a)
+	m.set_shader_parameter("color_b", b)
+	m.set_shader_parameter("color_c", c)
+	m.set_shader_parameter("sand_cap", SAND)
+	m.set_shader_parameter("banding", banding)
+	m.set_shader_parameter("grain_scale", grain)
+	m.set_shader_parameter("cap_amount", cap)
+	return m
+
+
+func _fort_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = GRAPHITE
+	m.roughness = 0.78
+	m.metallic = 0.25
+	return m
+
+
+func _trim_material(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color.darkened(0.55)
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 2.2
+	m.roughness = 0.5
+	return m

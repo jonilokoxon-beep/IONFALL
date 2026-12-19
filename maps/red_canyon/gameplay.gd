@@ -1,5 +1,5 @@
 extends Node3D
-## Server-safe RED CANYON collision, spawn and objective layout.
+## Server-safe collision and gameplay points for RED CANYON.
 
 func _ready() -> void:
 	var body := StaticBody3D.new()
@@ -14,26 +14,15 @@ func _ready() -> void:
 		cs.shape = shape
 		cs.transform = Transform3D(Basis.from_euler(b[3] * (PI / 180.0)), b[1])
 		body.add_child(cs)
-	for rock in RedCanyonLayout.rocks():
-		var shape := BoxShape3D.new()
-		shape.size = rock[1] * 2.0
-		var cs := CollisionShape3D.new()
-		cs.shape = shape
-		cs.transform = Transform3D(Basis.from_euler(rock[2] * (PI / 180.0)), rock[0])
-		body.add_child(cs)
-
 
 func spawn_points() -> Array[Transform3D]:
 	return RedCanyonLayout.spawn_points()
 
-
 func pickup_spots() -> Array:
 	return RedCanyonLayout.pickup_spots()
 
-
 func flag_bases() -> Array:
 	return RedCanyonLayout.flag_bases()
-
 
 func jump_pads() -> Array:
 	return RedCanyonLayout.jump_pads()
