@@ -121,7 +121,7 @@ func _normalize() -> void:
 	var cosmetics: Dictionary = data.get("cosmetics", {})
 	cosmetics["owned"] = Array(cosmetics.get("owned", []))
 	cosmetics["equipped"] = Dictionary(cosmetics.get("equipped", {}))
-	data.cosmetics = cosmetics
+	data.cosmetics = CosmeticInventory.sanitize_data(cosmetics)
 
 
 # --- Progress ---

@@ -140,7 +140,7 @@ func _make_card(item: Dictionary, index: int) -> Button:
 	content.add_child(type_label)
 	var owned := CosmeticInventory.is_owned(Profile.data, str(item.id))
 	var price_label := Label.new()
-	price_label.text = "EQUIPADO" if _is_equipped(item) else ("OBTENIDO" if owned else ("%s %d" % [item.currency, item.price_coins]))
+	price_label.text = "EQUIPADO" if _is_equipped(item) else ("OBTENIDO" if owned else ("FUNDADOR" if CosmeticStore.is_founder_item(item) else "%s %d" % [item.currency, item.price_coins]))
 	price_label.add_theme_color_override("font_color", Color(0.89, 0.68, 0.34))
 	price_label.add_theme_font_size_override("font_size", 12)
 	price_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -203,7 +203,7 @@ func _show_item(index: int) -> void:
 	var owned := CosmeticInventory.is_owned(Profile.data, str(item.id))
 	var slot := str(CosmeticInventory.SLOT_BY_TYPE.get(str(item.type), "unknown")).to_upper()
 	var state := "EQUIPADO" if _is_equipped(item) else ("EN TU INVENTARIO" if owned else "NO DESBLOQUEADO")
-	var price := "EXCLUSIVO DE FUNDADOR" if item.id == "founder_sentinel" else "%s %d" % [item.currency, item.price_coins]
+	var price := "EXCLUSIVO DE FUNDADOR" if CosmeticStore.is_founder_item(item) else "%s %d" % [item.currency, item.price_coins]
 	var tag := "  •  DESTACADO" if bool(item.get("featured", false)) else ("  •  NUEVO" if bool(item.get("new", false)) else "")
 	_preview_title.text = str(item.name).to_upper()
 	var preview_style := StyleBoxFlat.new()

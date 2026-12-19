@@ -27,6 +27,17 @@
 - Catalog purchases remain disabled; no currency is granted and no transaction is simulated.
 - This stage manages ownership and equipped-slot data only. It does not yet apply cosmetic materials/models to the live character or weapon renderer.
 
+## Phase 4 (data layer) — pass, missions, bundles, hardening
+
+- `monetization/season_pass.gd`: configurable seasons, level math, free and premium reward tracks, and a validator (every reward must be a catalog cosmetic; founder items are never pass rewards).
+- `monetization/missions.gd`: daily/weekly/season missions over real profile stats. Not connected to matches; nothing awards mission XP yet.
+- `monetization/bundles.gd`: Founder Pack proposal and a Red Canyon collection. `purchasable` is false and there is no price.
+- Catalog gained the Founder emblem, title and camo, and a visual-effect type (own-client muzzle tint; never changes what others see).
+- A saved profile is sanitised on load (unknown ids, duplicates, equipped-but-not-owned and wrong-slot entries are dropped). This keeps data consistent; it is not security.
+- `tests/unit/test_monetization_integrity.gd` fails the build if anything stops being cosmetic-only.
+- There is no pass screen or mission screen in the menu yet: only the data and rules exist.
+- Backend, payments and admin: see `docs/monetization-backend.md`.
+
 ## Existing local progression
 
 The project already has local XP/levels and unlock logic in `core/profile_data.gd` and `core/unlocks.gd`. The existing character, color and primary-weapon customization in `ui/main_menu/customize_view.gd` is preserved.
@@ -45,4 +56,4 @@ The client is presentation only. A backend must authenticate the player, return 
 
 ## Current status
 
-The storefront has catalog browsing, category filters, search, item details, and a local inventory view with equip/unequip persistence. Live cosmetic rendering, backend, battle pass and real-money payments are not implemented. Real-money purchases are NOT enabled.
+The storefront has catalog browsing, category filters, search, item details, and a local inventory view with equip/unequip persistence. Live cosmetic rendering, backend, pass/mission screens and real-money payments are not implemented. Real-money purchases are NOT enabled.

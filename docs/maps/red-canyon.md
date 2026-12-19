@@ -45,4 +45,4 @@ plateaus and roofs, the mirror symmetry, the box budget and the presentation.
 - Navigation and balance were validated with the simulation and bots, not with
   human playtests; the CTF flag run (fort to fort) and the Anvil's pull should
   be tuned after real matches.
-- Capture the thumbnail again (`ui/maps/red_canyon.png`) after big look changes.
+- The menu thumbnail is still the earlier `ui/maps/red_canyon.svg`: a render of this layout exists but could not be committed (Git LFS upload was blocked in the session that made it), so it is pending.

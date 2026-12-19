@@ -20,8 +20,22 @@ const CATALOG := [
 	{"id":"nightwatch","name":"Nightwatch","type":"soldier_skin","rarity":"rare","price_coins":1100,"currency":"VFC","cosmetic_only":true,"description":"Muted tactical appearance for the field."},
 	{"id":"stormborn","name":"Stormborn","type":"player_title","rarity":"epic","price_coins":850,"currency":"VFC","cosmetic_only":true,"description":"A bold title for the player profile."},
 	{"id":"redline_insignia","name":"Redline Insignia","type":"emblem","rarity":"epic","price_coins":950,"currency":"VFC","cosmetic_only":true,"new":true,"description":"A sharp insignia with a redline motif."},
-	{"id":"titan_forge","name":"Titan Forge","type":"weapon_camo","rarity":"legendary","price_coins":2100,"currency":"VFC","cosmetic_only":true,"description":"Industrial forged-metal weapon finish."}
+	{"id":"titan_forge","name":"Titan Forge","type":"weapon_camo","rarity":"legendary","price_coins":2100,"currency":"VFC","cosmetic_only":true,"description":"Industrial forged-metal weapon finish."},
+	{"id":"founder_emblem","name":"Founder Crest","type":"emblem","rarity":"founder","price_coins":0,"currency":"VFC","cosmetic_only":true,"description":"A launch-edition crest for early supporters."},
+	{"id":"founder_title","name":"Day One Founder","type":"player_title","rarity":"founder","price_coins":0,"currency":"VFC","cosmetic_only":true,"description":"A launch-edition title shown beside the callsign."},
+	{"id":"founder_camo","name":"Founder Gold Line","type":"weapon_camo","rarity":"founder","price_coins":0,"currency":"VFC","cosmetic_only":true,"description":"A launch-edition weapon finish with gold trim."},
+	{"id":"ember_tint","name":"Ember Tracer Tint","type":"visual_effect","rarity":"rare","price_coins":700,"currency":"VFC","cosmetic_only":true,"description":"Warm colour for your own muzzle flash. Visual only; it never changes what other players see or hit."}
 ]
+
+## The only fields a catalog entry may have. Anything else (damage, speed,
+## armor value...) would be a gameplay stat, so tests reject it.
+const ALLOWED_FIELDS := ["id", "name", "type", "rarity", "price_coins", "currency", "cosmetic_only", "featured", "new", "description"]
+const TYPES := ["soldier_skin", "armor_skin", "weapon_camo", "emblem", "player_title", "visual_effect"]
+
+
+static func is_founder_item(item: Dictionary) -> bool:
+	return str(item.get("rarity", "")) == "founder"
+
 
 static func all_items() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

@@ -9,6 +9,7 @@ const SLOT_BY_TYPE := {
 	"weapon_camo": "weapon",
 	"emblem": "emblem",
 	"player_title": "title",
+	"visual_effect": "effect",
 }
 
 
@@ -71,3 +72,24 @@ static func unequip(profile: ProfileData, slot: String) -> bool:
 	inventory["equipped"] = equipped
 	profile.data["cosmetics"] = inventory
 	return true
+
+
+## Cleans cosmetics data read from a save file: drops unknown ids and
+## duplicates, and equipped entries that are not owned or sit in the wrong
+## slot. A local save is editable by the player, so this keeps the profile
+## consistent; it does NOT make local ownership secure (paid ownership must
+## come from the server).
+static func sanitize_data(cosmetics: Dictionary) -> Dictionary:
+	var owned: Array = []
+	for item_id in Array(cosmetics.get("owned", [])):
+		var id := str(item_id)
+		if CosmeticStore.is_cosmetic(id) and not owned.has(id):
+			owned.append(id)
+	var equipped := {}
+	var saved: Dictionary = cosmetics.get("equipped", {})
+	for slot in saved:
+		var id := str(saved[slot])
+		var item := CosmeticStore.item_by_id(id)
+		if owned.has(id) and str(SLOT_BY_TYPE.get(str(item.get("type", "")), "")) == str(slot):
+			equipped[str(slot)] = id
+	return {"owned": owned, "equipped": equipped}
