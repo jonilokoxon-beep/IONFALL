@@ -15,8 +15,8 @@ static func boxes() -> Array:
 		[Kind.WALL, Vector3(65, 12, 0), Vector3(2, 24, 100), Vector3.ZERO],
 		# High central mesa and broad access ramps.
 		[Kind.PLATFORM, Vector3(0, 5, 0), Vector3(22, 10, 18), Vector3.ZERO],
-		[Kind.RAMP, Vector3(0, 0, -18), Vector3(12, 4, 24), Vector3(-6, 0, 0)],
-		[Kind.RAMP, Vector3(0, 0, 18), Vector3(12, 4, 24), Vector3(6, 0, 0)],
+		[Kind.RAMP, Vector3(0, 0, -18), Vector3(12, 2, 24), Vector3(-12, 0, 0)],
+		[Kind.RAMP, Vector3(0, 0, 18), Vector3(12, 2, 24), Vector3(12, 0, 0)],
 		# Rocky ridges and canyon shoulders, leave wide combat lanes between.
 		[Kind.COVER, Vector3(-42, 3, -22), Vector3(22, 6, 12), Vector3(0, 25, 0)],
 		[Kind.COVER, Vector3(42, 3, 22), Vector3(22, 6, 12), Vector3(0, -25, 0)],
