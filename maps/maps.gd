@@ -35,7 +35,7 @@ const LIST := {
 	"red_canyon": {
 		"name": "MAP_RED_CANYON",
 		"blurb": "MAP_RED_CANYON_BLURB",
-		"thumb": "res://ui/maps/foundry.png",
+		"thumb": "res://ui/maps/red_canyon.svg",
 		"gameplay": "res://maps/red_canyon/gameplay.tscn",
 		"presentation": "res://maps/red_canyon/presentation.tscn",
 		"exposure": 1.0,
