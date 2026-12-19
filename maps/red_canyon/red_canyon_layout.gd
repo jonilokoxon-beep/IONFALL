@@ -47,7 +47,7 @@ static func spawn_points() -> Array[Transform3D]:
 
 static func pickup_spots() -> Array:
 	return [
-		{"weapon": &"rail_sniper", "position": Vector3(0, 10.1, 0), "respawn_ticks": 7200},
+		{"weapon": &"rail_sniper", "position": Vector3(0, 0, 0), "respawn_ticks": 7200},
 		{"weapon": &"arc_launcher", "position": Vector3(-42, 0, 0), "respawn_ticks": 5400},
 		{"weapon": &"grenade", "position": Vector3(42, 0, 0), "respawn_ticks": 1200},
 		{"weapon": &"grenade", "position": Vector3(0, 0, -34), "respawn_ticks": 1200},
