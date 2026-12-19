@@ -12,44 +12,78 @@ script = ExtResource("1")
 [node name="Panel" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
-anchor_left = 0.08
-anchor_top = 0.08
-anchor_right = 0.92
-anchor_bottom = 0.92
+anchor_left = 0.06
+anchor_top = 0.06
+anchor_right = 0.94
+anchor_bottom = 0.94
 
 [node name="Content" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Panel/Content"]
 layout_mode = 2
-text = "VANTAFRONT • COSMETIC STORE"
-theme_override_font_sizes/font_size = 26
+text = "VANTAFRONT  /  ARMORY"
+theme_override_font_sizes/font_size = 30
 
 [node name="StoreStatus" type="Label" parent="Panel/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Store preview • No real-money purchases enabled"
+text = "COSMETIC STORE  •  OFFLINE PREVIEW"
 
-[node name="CatalogList" type="ItemList" parent="Panel/Content"]
+[node name="Filters" type="HBoxContainer" parent="Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CategoryFilter" type="OptionButton" parent="Panel/Content/Filters"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(180, 42)
+
+[node name="SearchField" type="LineEdit" parent="Panel/Content/Filters"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(180, 42)
+placeholder_text = "SEARCH COSMETICS"
+
+[node name="Body" type="HBoxContainer" parent="Panel/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="CatalogList" type="ItemList" parent="Panel/Content/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 custom_minimum_size = Vector2(280, 300)
 
-[node name="ItemDetails" type="RichTextLabel" parent="Panel/Content"]
+[node name="DetailsPanel" type="PanelContainer" parent="Panel/Content/Body"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_stretch_ratio = 1.2
+size_flags_vertical = 3
+
+[node name="ItemDetails" type="RichTextLabel" parent="Panel/Content/Body/DetailsPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-fit_content = true
+size_flags_vertical = 3
+fit_content = false
 scroll_active = true
+bbcode_enabled = true
 
 [node name="BuyButton" type="Button" parent="Panel/Content"]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
 text = "PURCHASES OFFLINE"
 disabled = true
 
 [node name="BackButton" type="Button" parent="Panel/Content"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 text = "BACK TO MENU"
 
 [connection signal="pressed" from="Panel/Content/BackButton" to="." method="_on_back_pressed"]
