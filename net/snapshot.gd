@@ -25,6 +25,9 @@ var spot_ticks := PackedInt32Array()  ## per pickup spot: ticks until it respawn
 var flags: Array = []
 ## Co-op waves: {wave, fighting, left (bots standing), next (ticks to the next wave)}; {} otherwise.
 var wave: Dictionary = {}
+## Battle royale zone: {phase (BattleRoyaleDirector.Phase), index, alive, left (seconds to the
+## next change), dps, cx, cz, r (current circle), tcx, tcz, tr (next circle)}; {} otherwise.
+var zone: Dictionary = {}
 var events: Array[Dictionary] = []
 
 
@@ -54,6 +57,10 @@ func encode(baseline: Dictionary, events_bytes: Array[PackedByteArray]) -> Packe
 	w.u8(1 if not wave.is_empty() else 0)
 	if not wave.is_empty():
 		w.u8(mini(wave.wave, 255)).u8(1 if wave.fighting else 0).u8(mini(wave.left, 255)).u16(mini(wave.next, 65535))
+	w.u8(1 if not zone.is_empty() else 0)
+	if not zone.is_empty():
+		w.u8(zone.phase).u8(mini(zone.index + 1, 255)).u8(mini(zone.alive, 255)).u16(mini(zone.left, 65535)) \
+				.u8(mini(int(zone.dps), 255)).f32(zone.cx).f32(zone.cz).f32(zone.r).f32(zone.tcx).f32(zone.tcz).f32(zone.tr)
 	w.u8(events_bytes.size())
 	for b in events_bytes:
 		w.bytes(b)
@@ -115,6 +122,9 @@ static func decode(data: PackedByteArray, baselines: Dictionary) -> Snapshot:
 		s.flags.append({"team": r.u8(), "carrier": r.u16(), "position": r.pos(), "return_ticks": r.u16()})
 	if r.u8() == 1:
 		s.wave = {"wave": r.u8(), "fighting": r.u8() == 1, "left": r.u8(), "next": r.u16()}
+	if r.u8() == 1:
+		s.zone = {"phase": r.u8(), "index": r.u8() - 1, "alive": r.u8(), "left": r.u16(), "dps": r.u8(),
+				"cx": r.f32(), "cz": r.f32(), "r": r.f32(), "tcx": r.f32(), "tcz": r.f32(), "tr": r.f32()}
 	var ne := r.u8()
 	if ne > MAX_EVENTS:
 		return null

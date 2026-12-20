@@ -97,6 +97,12 @@ var bot_fill: int = 0
 var bot_count: int = -1
 ## Co-op waves: spawns and clears the waves (null in other modes).
 var waves: WaveDirector
+## Battle royale: the zone and the survivors (null in other modes; created when
+## the match starts). Server-owned; clients only ever see snapshots of it.
+var br_zone: BattleRoyaleDirector
+var br_roster: BattleRoyaleRoster
+## Seconds the zone's timers are scaled to (1 = the long full-size schedule).
+var br_time_scale := 0.25
 ## Recent (claimed - expected) view tick errors, for diagnostics and tests.
 var view_errors := FrameStats.new(600)
 ## Wall time of the last tick (simulation + snapshots), in microseconds.
@@ -171,7 +177,7 @@ func start(port: int, movement_config: MovementConfig, weapons: Array[WeaponData
 	world.pickups_enabled = true
 	world.teams_enabled = GameMode.is_team_mode(game_mode)
 	world.kills_score_for_team = game_mode == GameMode.TDM
-	world.friendly_fire = friendly_fire and game_mode != GameMode.WAVES
+	world.friendly_fire = friendly_fire and game_mode != GameMode.WAVES and game_mode != GameMode.BR
 	world.respawn_ticks = GameMode.respawn_ticks(game_mode)
 	world.configure(_rng.randi(), movement, spawns, spots)
 	if game_mode == GameMode.CTF:
@@ -417,6 +423,8 @@ func _physics_process(_delta: float) -> void:
 	last_sim_usec = Time.get_ticks_usec() - t_sim
 	var score_changed := false
 	for e in world.drain_events():
+		if e.type == "death" and br_roster != null:
+			br_roster.eliminate(int(e.victim), world.tick)
 		if e.type in ["death", "flag", "wave"]:
 			Log.d("sim", "tick %d %s" % [world.tick, _event_summary(e)])
 		_host_events.append(e)
@@ -602,11 +610,20 @@ func _update_phase() -> void:
 				# Players and bots roam freely in the countdown; the match
 				# itself starts from fresh spawns, with spawn protection, so
 				# nobody is mid-fight (or next to an enemy) at GO.
+				if game_mode == GameMode.BR and not _start_battle_royale():
+					phase_ends_tick = world.tick + Sim.TICK_RATE  # wait for a second contestant
+					return
 				world.reset_match(world.match_seed)
 				_set_phase(MatchPhase.PLAYING, world.tick + time_limit_ticks)
+				if br_roster != null:
+					br_roster.start(world.tick)
+					br_zone.start(world.tick)
 				if waves != null:
 					waves.reset(world.tick)
 		MatchPhase.PLAYING:
+			if br_roster != null:
+				_step_battle_royale()
+				return
 			if waves != null:  # co-op: the waves decide, there is no time limit
 				var decided := waves.step()
 				if decided != 0:
@@ -637,6 +654,8 @@ func _update_phase() -> void:
 			elif world.tick >= phase_ends_tick:
 				match_id = _rng.randi() | 1
 				phase_seq = 0
+				br_roster = null
+				br_zone = null
 				if waves != null:  # the last wave's bots go
 					for id: int in bots.keys():
 						remove_bot(id)
@@ -646,6 +665,72 @@ func _update_phase() -> void:
 					d.score = 0  # scores belong to the finished match
 				_set_phase(MatchPhase.COUNTDOWN, world.tick + Balance.MODES.countdown_ticks)
 				_broadcast_roster()
+
+
+## Sets up the zone and the roster from everyone present. False if fewer than
+## two contestants exist (the countdown then waits).
+func _start_battle_royale() -> bool:
+	var ids: Array[int] = []
+	for id: int in world.players:
+		ids.append(id)
+	ids.sort()
+	var roster := BattleRoyaleRoster.new()
+	if not roster.setup(ids):
+		return false
+	var centre := Vector2.ZERO
+	var spawns := world.spawn_points
+	for t: Transform3D in spawns:
+		centre += Vector2(t.origin.x, t.origin.z)
+	if not spawns.is_empty():
+		centre /= spawns.size()
+	var radius := 40.0
+	for t: Transform3D in spawns:
+		radius = maxf(radius, centre.distance_to(Vector2(t.origin.x, t.origin.z)))
+	radius *= 1.35  # the first circle covers every spawn with margin
+	var zone := BattleRoyaleDirector.new()
+	if not zone.configure(centre, radius, BattleRoyaleDirector.scaled_phases(radius, br_time_scale), world.match_seed):
+		return false
+	br_roster = roster
+	br_zone = zone
+	return true
+
+
+## The zone as clients (and the host's HUD) see it; {} outside a battle royale.
+func zone_snapshot() -> Dictionary:
+	if br_zone == null or br_roster == null:
+		return {}
+	var z := br_zone.snapshot(world.tick)
+	return {"phase": z.phase, "index": z.phase_index, "alive": br_roster.remaining_players(),
+			"left": ceili(z.seconds_remaining), "dps": z.damage_per_second,
+			"cx": z.center.x, "cz": z.center.y, "r": z.radius,
+			"tcx": z.target_center.x, "tcz": z.target_center.y, "tr": z.target_radius}
+
+
+## One server tick of a battle royale: advance the zone, hurt whoever stands in
+## the toxic field, remove latecomers and finish when one player is left.
+func _step_battle_royale() -> void:
+	br_zone.advance(world.tick)
+	for id: int in world.players:
+		var p: SimPlayer = world.players[id]
+		if not p.state.alive:
+			continue
+		if not br_roster.alive_ids.has(id):
+			world.environment_damage(p, 100000.0)  # joined after the start: spectates
+			continue
+		var pos := Vector2(p.state.position.x, p.state.position.z)
+		var dmg := br_zone.outside_damage(pos, 1)
+		if dmg > 0.0:
+			world.environment_damage(p, dmg)
+	# Disconnected players are no longer contestants.
+	for id: int in br_roster.alive_ids.keys():
+		if bool(br_roster.alive_ids[id]) and not world.players.has(id):
+			br_roster.eliminate(id, world.tick)
+	if br_roster.state == BattleRoyaleRoster.State.FINISHED:
+		br_zone.finish()
+		var n := br_roster.player_ids.size()
+		for id: int in world.players:  # the score of a battle royale is the placement
+			world.scores[id] = n - int(br_roster.placement_by_id.get(id, n)) + 1
+		_end_match(br_roster.winner_id)
 
 
 ## What decides the match: player scores (FFA) or team scores keyed by
@@ -923,6 +1008,8 @@ func _send_snapshot(c: Client, tick_entities: Dictionary) -> void:
 	if waves != null:
 		snap.wave = {"wave": waves.wave, "fighting": waves.fighting, "left": waves.enemies_left(),
 				"next": waves.ticks_to_next()}
+	if br_zone != null:
+		snap.zone = zone_snapshot()
 	snap.spot_ticks.resize(world.pickup_spots.size())
 	for i in world.pickup_spots.size():
 		snap.spot_ticks[i] = world.spot_ticks_left(i)

@@ -597,6 +597,20 @@ func _damage(target: SimPlayer, attacker_id: int, amount: float, headshot: bool,
 		_kill(target, attacker_id, w, headshot)
 
 
+## Hazard damage (the toxic zone): shield first, no attacker, no weapon. Death
+## is credited as environmental (the last enemy who hurt you within 5 s, else
+## a suicide). Returns true if it killed.
+func environment_damage(target: SimPlayer, amount: float) -> bool:
+	if not damage_enabled or not target.state.alive:
+		return false
+	var r := Health.apply(target.state, amount, false, 1.0, false)
+	if r.blocked or (r.shield_damage <= 0.0 and r.health_damage <= 0.0 and not r.killed):
+		return false
+	if r.killed:
+		_kill(target, 0, null, false)
+	return r.killed
+
+
 ## `attacker_id` 0 = the environment (falls, hazards); `w` is null then.
 func _kill(victim: SimPlayer, attacker_id: int, w: WeaponData, headshot: bool) -> void:
 	var s := victim.state

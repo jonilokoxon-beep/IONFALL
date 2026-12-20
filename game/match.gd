@@ -37,6 +37,8 @@ var _flag_bases: Array = []  ## CTF: the map's flag bases
 var _aim_assist := AimAssist.new()
 var audio := GameAudio.new()
 var hud: Hud
+var _zone_view: ToxicZoneView  ## battle royale only
+var _zone_ground := 0.0
 var touch := TouchControls.new()
 
 var _visuals: Dictionary = {}  ## net id -> PlayerVisual
@@ -432,6 +434,8 @@ func _ensure_arms() -> void:
 
 
 func _game_mode() -> int:
+	if server == null and client == null:
+		return GameMode.FFA
 	return server.game_mode if server != null else client.game_mode
 
 
@@ -1005,6 +1009,8 @@ func _update_objective() -> void:
 			hud.set_objective(tr("CTF_WE_HAVE_FLAG") % _display_name(enemy.carrier), GameMode.team_color(my_team))
 		else:
 			hud.set_objective(tr("CTF_GOAL"), UiStyle.TEXT_DIM)
+	elif mode == GameMode.BR:
+		_update_br_objective()
 	elif mode == GameMode.WAVES:
 		var w: Dictionary = {}
 		if server != null and server.waves != null:
@@ -1020,6 +1026,43 @@ func _update_objective() -> void:
 			hud.set_objective(tr("WAVES_NEXT") % [w.wave + 1, ceili(w.next / float(Sim.TICK_RATE))], UiStyle.ACCENT)
 	else:
 		hud.set_objective("")
+
+
+## The zone as this peer knows it: the host's own, or the latest snapshot's.
+func _zone_state() -> Dictionary:
+	if server != null:
+		return server.zone_snapshot()
+	return client.zone if client != null else {}
+
+
+## Battle royale objective line: survivors, the zone clock and, outside the
+## safe circle, how far the edge is.
+func _update_br_objective() -> void:
+	var z := _zone_state()
+	if z.is_empty():
+		hud.set_objective("")
+		return
+	var alive_text := tr("BR_ALIVE") % int(z.alive)
+	var me := _local_player()
+	var pos := Vector2.ZERO
+	var outside := false
+	var dist := 0.0
+	if me != null and me.state.alive:
+		pos = Vector2(me.state.position.x, me.state.position.z)
+		dist = pos.distance_to(Vector2(z.cx, z.cz)) - float(z.r)
+		outside = dist > 0.0
+	if outside:
+		hud.set_objective(tr("BR_OUTSIDE") % [alive_text, ceili(dist), int(z.dps)], UiStyle.WARN)
+		return
+	match int(z.phase):
+		BattleRoyaleDirector.Phase.WARNING:
+			hud.set_objective(tr("BR_WARNING") % [alive_text, int(z.left)], UiStyle.ACCENT)
+		BattleRoyaleDirector.Phase.SHRINKING:
+			hud.set_objective(tr("BR_SHRINKING") % [alive_text, int(z.left)], UiStyle.WARN)
+		BattleRoyaleDirector.Phase.HOLDING:
+			hud.set_objective(tr("BR_HOLDING") % [alive_text, int(z.left)], UiStyle.TEXT)
+		_:
+			hud.set_objective(alive_text, UiStyle.TEXT)
 
 
 func _flag_dropped(f: Variant) -> bool:
@@ -1039,6 +1082,8 @@ func _update_match_ui(delta: float) -> void:
 	# Co-op has no clock: the waves end it.
 	hud.set_timer(maxi(ceili((ends - now) / Sim.TICK_RATE), 0), playing and _game_mode() != GameMode.WAVES)
 	_update_objective()
+	if _zone_view != null:
+		_zone_view.show_zone(_zone_state() if _game_mode() == GameMode.BR else {}, _zone_ground)
 	var my_team := _team_of(local_id())
 	# Co-op shows the wave instead (_update_objective).
 	hud.set_teams(my_team, _team_scores() if my_team < 2 and _game_mode() != GameMode.WAVES else PackedInt32Array())
@@ -1339,6 +1384,9 @@ func _build_ui() -> void:
 	var nameplates := Nameplates.new()
 	nameplates.visuals = _visuals
 	layer.add_child(nameplates)  # under the HUD
+	if _game_mode() == GameMode.BR:
+		_zone_view = ToxicZoneView.new()
+		add_child(_zone_view)
 	hud = HUD_SCENE.instantiate()
 	layer.add_child(hud)
 	hud.pause_requested.connect(_set_paused.bind(true))

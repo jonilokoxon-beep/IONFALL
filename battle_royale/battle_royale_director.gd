@@ -32,6 +32,22 @@ var phase_data: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
 
+## Phases for an arena of `radius` metres: the circle sizes are fractions of it
+## and every duration is multiplied by `time_scale` (DEFAULT_PHASES are tuned
+## for a very large map; small arenas need shorter timers).
+static func scaled_phases(radius: float, time_scale: float = 1.0) -> Array[Dictionary]:
+	const FRACTIONS := [0.62, 0.40, 0.24, 0.12, 0.05, 0.02]
+	var out: Array[Dictionary] = []
+	for i in DEFAULT_PHASES.size():
+		var d: Dictionary = DEFAULT_PHASES[i].duplicate()
+		d.radius = radius * float(FRACTIONS[i])
+		for k in ["warning_ticks", "shrink_ticks", "hold_ticks"]:
+			d[k] = int(round(int(d[k]) * time_scale))
+		d.shrink_ticks = maxi(int(d.shrink_ticks), 1)
+		out.append(d)
+	return out
+
+
 func configure(center: Vector2, radius: float, phases: Array[Dictionary] = DEFAULT_PHASES, seed: int = 1) -> bool:
 	if radius <= 0.0 or phases.is_empty():
 		return false

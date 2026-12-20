@@ -4,13 +4,13 @@ extends RefCounted
 ## and co-op waves. Victory is a score: a player's in FFA, a team's in the
 ## team modes (kills in TDM, captures in CTF, waves cleared in co-op).
 
-enum { FFA, TDM, CTF, WAVES }
+enum { FFA, TDM, CTF, WAVES, BR }
 
 ## Appended only: the index goes over the wire.
-const IDS := ["ffa", "tdm", "ctf", "waves"]
-const NAME_KEYS := ["MODE_FFA", "MODE_TDM", "MODE_CTF", "MODE_WAVES"]
+const IDS := ["ffa", "tdm", "ctf", "waves", "br"]
+const NAME_KEYS := ["MODE_FFA", "MODE_TDM", "MODE_CTF", "MODE_WAVES", "MODE_BR"]
 ## Short names for the mode choice buttons.
-const CHIP_KEYS := ["MODE_FFA", "MODE_TDM_SHORT", "MODE_CTF_SHORT", "MODE_WAVES"]
+const CHIP_KEYS := ["MODE_FFA", "MODE_TDM_SHORT", "MODE_CTF_SHORT", "MODE_WAVES", "MODE_BR"]
 ## Team 0 (cyan) spawns on the west half, team 1 (orange) on the east. In
 ## co-op the humans are team 0 and the waves team 1.
 ## The colours a host can give a team; team 0 defaults to the first, team 1
@@ -32,6 +32,8 @@ const TEAM_SHAPES := [
 	[Vector2(0, -1), Vector2(0.95, 0.75), Vector2(-0.95, 0.75)],
 ]
 const NO_TEAM := 255
+## Battle royale: a fallen player stays down for the rest of the match.
+const NEVER_RESPAWN := 1_000_000_000
 ## Co-op: the humans' team and the waves' team.
 const HUMANS := 0
 const WAVE_TEAM := 1
@@ -58,6 +60,8 @@ static func score_limit(mode: int) -> int:
 ## Respawn delay (PLAN §2.5), from Balance.MODES (co-op: only while a
 ## teammate stands, and at once when a wave is cleared; see WaveDirector).
 static func respawn_ticks(mode: int) -> int:
+	if mode == BR:
+		return NEVER_RESPAWN
 	return Balance.MODES.ffa_respawn_ticks if mode == FFA else Balance.MODES.team_respawn_ticks
 
 
