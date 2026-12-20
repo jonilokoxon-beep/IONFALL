@@ -1387,6 +1387,7 @@ func _build_ui() -> void:
 	if _game_mode() == GameMode.BR:
 		_zone_view = ToxicZoneView.new()
 		add_child(_zone_view)
+		pickups.set_rarity_glow(true)
 	hud = HUD_SCENE.instantiate()
 	layer.add_child(hud)
 	hud.pause_requested.connect(_set_paused.bind(true))

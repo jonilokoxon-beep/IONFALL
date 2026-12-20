@@ -101,6 +101,8 @@ var waves: WaveDirector
 ## the match starts). Server-owned; clients only ever see snapshots of it.
 var br_zone: BattleRoyaleDirector
 var br_roster: BattleRoyaleRoster
+var br_centre := Vector2.ZERO
+var br_radius := 0.0
 ## Seconds the zone's timers are scaled to (1 = the long full-size schedule).
 var br_time_scale := 0.25
 ## Recent (claimed - expected) view tick errors, for diagnostics and tests.
@@ -616,6 +618,7 @@ func _update_phase() -> void:
 				world.reset_match(world.match_seed)
 				_set_phase(MatchPhase.PLAYING, world.tick + time_limit_ticks)
 				if br_roster != null:
+					_br_spawn_loot()
 					br_roster.start(world.tick)
 					br_zone.start(world.tick)
 				if waves != null:
@@ -656,6 +659,7 @@ func _update_phase() -> void:
 				phase_seq = 0
 				br_roster = null
 				br_zone = null
+				world.drop_all_on_death = false
 				if waves != null:  # the last wave's bots go
 					for id: int in bots.keys():
 						remove_bot(id)
@@ -692,7 +696,52 @@ func _start_battle_royale() -> bool:
 		return false
 	br_roster = roster
 	br_zone = zone
+	br_centre = centre
+	br_radius = radius
+	world.drop_all_on_death = true
+	# Everyone starts with the sidearm only: the rest is on the ground.
+	var kit: Array[WeaponData] = [Loadouts.PISTOL, Loadouts.PISTOL]
+	for id: int in world.players:
+		var sp: SimPlayer = world.players[id]
+		sp.loadout = kit
 	return true
+
+
+## Test hook: clears the ground and scatters the same loot again.
+func _br_spawn_loot_for_test_reset() -> void:
+	world.items.clear()
+	_br_spawn_loot()
+
+
+## Scatters this match's loot over the zone, after reset_match cleared the floor.
+## Seeded by the match seed, so a replay of a seed gives the same ground.
+func _br_spawn_loot() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world.match_seed ^ 0x10077
+	var wanted := LootTable.count_for(world.players.size(), br_radius)
+	var placed: Array = []
+	var taken: Array[Vector2] = []
+	var tries := 0
+	while placed.size() < wanted and tries < wanted * 30:
+		tries += 1
+		var ang := rng.randf() * TAU
+		var dist := br_radius * 0.92 * sqrt(rng.randf())
+		var xz := br_centre + Vector2.from_angle(ang) * dist
+		var near := false
+		for t in taken:
+			if t.distance_squared_to(xz) < 9.0:
+				near = true
+				break
+		if near:
+			continue
+		var y := world.floor_at(xz.x, xz.y)
+		if is_nan(y):
+			continue
+		taken.append(xz)
+		var r := LootTable.roll(rng)
+		placed.append({"item": r.item, "position": Vector3(xz.x, y + 0.1, xz.y)})
+	world.spawn_loot(placed)
+	Log.i("server", "battle royale: %d loot items placed (wanted %d)" % [placed.size(), wanted])
 
 
 ## The zone as clients (and the host's HUD) see it; {} outside a battle royale.
@@ -983,6 +1032,20 @@ func _on_commands(c: Client, data: PackedByteArray) -> void:
 
 
 ## `tick_entities`: every player quantized once this tick, shared by all clients.
+## The loot a client is sent: in a battle royale the `Snapshot.MAX_ITEMS` nearest
+## to its player (the ground holds far more than fits in one snapshot).
+func _items_for(c: Client) -> Array:
+	var all: Array = world.items
+	if br_roster == null or all.size() <= Snapshot.MAX_ITEMS:
+		return all
+	var p: SimPlayer = world.players.get(c.player_id)
+	var at := Vector3.ZERO if p == null else p.state.position
+	var sorted := all.duplicate()
+	sorted.sort_custom(func(a: SimWorld.Item, b: SimWorld.Item) -> bool:
+		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
+	return sorted.slice(0, Snapshot.MAX_ITEMS)
+
+
 func _send_snapshot(c: Client, tick_entities: Dictionary) -> void:
 	if transport.is_stream(c.id) and not _stream_ready(c):
 		return
@@ -1000,7 +1063,7 @@ func _send_snapshot(c: Client, tick_entities: Dictionary) -> void:
 	if me != null:
 		snap.owner_state = me.state
 		snap.owner_gen = me.entity_gen & 0xFF
-	for it in world.items:
+	for it in _items_for(c):
 		snap.items.append({"id": it.id, "weapon": it.weapon, "position": it.position})
 	for f in world.flags:
 		snap.flags.append({"team": f.team, "carrier": f.carrier, "position": f.position,

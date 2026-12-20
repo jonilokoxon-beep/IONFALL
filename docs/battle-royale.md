@@ -17,11 +17,26 @@
 - Tests: `test_battle_royale_server.gd` (9), director and roster tests, snapshot
   round trip; server smoke boots for every map x mode.
 
+## Loot (server-owned, new)
+- Everyone starts with the Mag Pistol only; weapons and supplies are on the ground.
+- `battle_royale/loot_table.gd`: seeded rarity table (common/uncommon/rare/epic),
+  Shield Cell (+50 shield), Medkit (+50 health), grenades and every weapon.
+  Items are placed on real floor (ray-cast), spaced 3 m apart, count scales with
+  players and zone size (24 to 220), same seed = same ground.
+- A weapon is taken with the interact key (existing behaviour); supplies and
+  ammo for a carried weapon are automatic and only if you need them.
+- An eliminated player drops every weapon except the sidearm.
+- A client is sent only the 32 loot items nearest to it (snapshot limit).
+- Rings glow by rarity in BR; shield cell and medkit have their own props.
+- Tests: `test_battle_royale_loot.gd` (9). Item models were NOT visually checked
+  (the screenshot run hung under software rendering).
+- Limits: no ammo categories (rifles keep infinite reserve as in the arena
+  modes), no backpack/inventory screen, no armour tiers, no loot chests.
+
 ## Not done (blocks calling it a finished Battle Royale)
 - A large map. The current maps are arenas (RED CANYON 192 x 128 m), so a match
   is short and crowded. No cities, buildings with interiors, bridges, tunnels.
-- Loot on the ground, ammo types, inventory, armour, consumables, drops from
-  eliminated players. Players still start with the normal loadout.
+- Ammo types, an inventory screen, armour tiers, backpack capacity.
 - Deployment/parachute, a minimap and a zone arrow on the HUD, spectating the
   winner after you die (the spectator code exists but is not wired to BR),
   danger sounds, BR-specific lobby and results screen, XP rewards for placement.

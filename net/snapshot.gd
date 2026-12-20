@@ -6,6 +6,15 @@ extends RefCounted
 
 const MAX_EVENTS := 8
 const MAX_ITEMS := 32
+
+
+## Item codes on the wire: a Weapons index, or 255 grenade / 254 shield cell / 253 medkit.
+static func item_to_wire(code: int) -> int:
+	return code if code >= 0 else 256 + code
+
+
+static func item_from_wire(wire: int) -> int:
+	return wire if wire < 253 else wire - 256
 ## `last_cmd_tick` before the server has processed any command from this client.
 const NO_COMMAND := 0xFFFFFFFF
 
@@ -46,7 +55,7 @@ func encode(baseline: Dictionary, events_bytes: Array[PackedByteArray]) -> Packe
 	w.u8(mini(items.size(), MAX_ITEMS))
 	for i in mini(items.size(), MAX_ITEMS):
 		var it: Dictionary = items[i]
-		w.u16(it.id).u8(255 if it.weapon < 0 else it.weapon).pos(it.position)
+		w.u16(it.id).u8(Snapshot.item_to_wire(it.weapon)).pos(it.position)
 	w.u8(spot_ticks.size())
 	for t in spot_ticks:
 		w.u16(mini(t, 65535))
@@ -108,7 +117,7 @@ static func decode(data: PackedByteArray, baselines: Dictionary) -> Snapshot:
 	for i in ni:
 		var item_id := r.u16()
 		var wi := r.u8()
-		s.items.append({"id": item_id, "weapon": -1 if wi == 255 else wi, "position": r.pos()})
+		s.items.append({"id": item_id, "weapon": Snapshot.item_from_wire(wi), "position": r.pos()})
 	var ns := r.u8()
 	if ns > MAX_ITEMS:
 		return null

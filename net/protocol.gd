@@ -39,6 +39,29 @@ static func weapon_index(id: StringName) -> int:
 	return maxi(Weapons.index_of(id), 0)
 
 
+## Pickup events carry the item: a weapon index, or 255 grenade / 254 shield cell / 253 medkit.
+static func item_wire(id: StringName) -> int:
+	match id:
+		&"grenade":
+			return 255
+		&"shield_cell":
+			return 254
+		&"medkit":
+			return 253
+	return weapon_index(id)
+
+
+static func item_name_from_wire(wi: int) -> StringName:
+	match wi:
+		255:
+			return &"grenade"
+		254:
+			return &"shield_cell"
+		253:
+			return &"medkit"
+	return weapon_id(wi)
+
+
 static func weapon_id(index: int) -> StringName:
 	return Weapons.ALL[clampi(index, 0, Weapons.ALL.size() - 1)].id
 
@@ -339,7 +362,7 @@ static func write_event(w: Wire.Writer, e: Dictionary) -> bool:
 		"pickup":
 			var parts: PackedStringArray = e.id.substr(2).split(":")
 			w.u8(Event.PICKUP).u16(e.player).u16(int(parts[0])).u32(int(parts[1])) \
-					.u8(255 if e.weapon == &"grenade" else weapon_index(e.weapon)).pos(e.position)
+					.u8(item_wire(e.weapon)).pos(e.position)
 		"spawn":
 			w.u8(Event.SPAWN).u16(e.player).u8(int(e.id.split(":")[2])).pos(e.position).u16(PlayerCommand.quantize_yaw(e.yaw))
 		"flag":
@@ -412,7 +435,7 @@ static func read_event(r: Wire.Reader) -> Dictionary:
 			var tick := r.u32()
 			var wi := r.u8()
 			return {"type": "pickup", "id": "p:%d:%d" % [item, tick], "player": player,
-					"weapon": &"grenade" if wi == 255 else weapon_id(wi), "position": r.pos()}
+					"weapon": item_name_from_wire(wi), "position": r.pos()}
 		Event.SPAWN:
 			var player := r.u16()
 			var life := r.u8()

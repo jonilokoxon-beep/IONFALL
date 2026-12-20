@@ -48,6 +48,9 @@ var native_rewind: RefCounted = ClassDB.instantiate(&"HitboxRewindNative") if Cl
 ## respawn_ticks}; `spot_respawn[i]` is the tick its next instance appears,
 ## 0 while one exists (on the floor, held or dropped).
 var pickups_enabled: bool = false
+## Battle royale: a fallen player drops every weapon it carries and loot comes
+## from `spawn_loot()` (single-use items, no spots) instead of respawning spots.
+var drop_all_on_death: bool = false
 var pickup_spots: Array = []
 var spot_respawn := PackedInt32Array()
 var items: Array[Item] = []
@@ -614,7 +617,13 @@ func environment_damage(target: SimPlayer, amount: float) -> bool:
 ## `attacker_id` 0 = the environment (falls, hazards); `w` is null then.
 func _kill(victim: SimPlayer, attacker_id: int, w: WeaponData, headshot: bool) -> void:
 	var s := victim.state
-	_drop_power_weapon(victim)
+	if drop_all_on_death:
+		for slot in s.weapons.size():
+			var held := s.weapon(slot)
+			if held != null and (s.mag[slot] > 0 or s.reserve[slot] > 0) and slot_drop_allowed(victim, slot):
+				_drop_slot(victim, slot)
+	else:
+		_drop_power_weapon(victim)
 	_drop_flag(victim)
 	s.alive = false
 	s.move_state = PlayerSimState.Move.DEAD
@@ -739,6 +748,10 @@ func _step_pickups(ids: Array, interacting: Dictionary) -> void:
 ## carries; a new weapon only on interact (never by walking over it).
 func _wants(p: SimPlayer, it: Item, interact: bool) -> bool:
 	var s := p.state
+	if it.weapon == LootTable.ITEM_SHIELD:
+		return s.shield < Balance.PLAYER.max_shield
+	if it.weapon == LootTable.ITEM_MEDKIT:
+		return s.health < Balance.PLAYER.max_health
 	if it.weapon < 0:
 		return s.grenades < Balance.PLAYER.grenades_per_life
 	var slot := s.weapons.find(it.weapon)
@@ -757,8 +770,17 @@ static func needs_interact(s: PlayerSimState, weapon: int) -> bool:
 func _take(p: SimPlayer, it: Item) -> void:
 	var s := p.state
 	items.erase(it)
-	_emit("p:%d:%d" % [it.id, tick], "pickup", {"player": p.net_id, "weapon": Weapons.at(it.weapon).id if it.weapon >= 0 else &"grenade",
+	_emit("p:%d:%d" % [it.id, tick], "pickup", {"player": p.net_id, "weapon": item_name(it.weapon),
 			"position": it.position})
+	if it.weapon == LootTable.ITEM_SHIELD:
+		s.shield = minf(s.shield + LootTable.SUPPLY_AMOUNT, Balance.PLAYER.max_shield)
+		s.shield_delay_ticks = Balance.PLAYER.shield_delay_ticks
+		_instance_gone(it.spot)
+		return
+	if it.weapon == LootTable.ITEM_MEDKIT:
+		s.health = minf(s.health + LootTable.SUPPLY_AMOUNT, Balance.PLAYER.max_health)
+		_instance_gone(it.spot)
+		return
 	if it.weapon < 0:
 		s.grenades += 1
 		_instance_gone(it.spot)
@@ -769,14 +791,39 @@ func _take(p: SimPlayer, it: Item) -> void:
 		s.reserve[slot] = mini(s.reserve[slot] + it.mag + it.reserve, w.reserve)
 		_instance_gone(it.spot)
 		return
-	# Swap the primary: the old one drops (and despawns in 20 s).
-	_drop_slot(p, 0)
+	# Swap the primary: the old one drops (and despawns in 20 s), unless it is a plain sidearm.
+	if not drop_all_on_death or slot_drop_allowed(p, 0):
+		_drop_slot(p, 0)
 	s.set_slot(0, it.weapon, it.mag, it.reserve)
 	s.weapon_slot = 0
 	s.switch_ticks = w.raise_ticks
 	if w.is_power_weapon:
 		s.spawn_protection_ticks = 0
 		_held_spot[p.net_id] = it.spot
+
+
+## Name of an item code for events: a weapon id, or &"grenade" / &"shield_cell" / &"medkit".
+static func item_name(code: int) -> StringName:
+	if code >= 0:
+		return Weapons.at(code).id
+	return {LootTable.ITEM_SHIELD: &"shield_cell", LootTable.ITEM_MEDKIT: &"medkit"}.get(code, &"grenade")
+
+
+## Battle royale loot: `list` of {item (code), position}. Single use, no spot.
+func spawn_loot(list: Array) -> void:
+	for d: Dictionary in list:
+		var code: int = d.item
+		var w := Weapons.at(code)
+		_add_item(-1, code, d.position, w.mag_size if w != null else 0, w.reserve if w != null else 0, 0)
+
+
+## The ground height at (x, z) looking down from above the map, or NAN if there is none
+## or it is a steep surface.
+func floor_at(x: float, z: float) -> float:
+	var hit := _ray(Vector3(x, 60.0, z), Vector3(x, -10.0, z))
+	if hit.is_empty() or (hit.normal as Vector3).y < 0.7:
+		return NAN
+	return (hit.position as Vector3).y
 
 
 ## Puts `p`'s slot `slot` weapon on the floor at its feet with its ammo.
@@ -788,6 +835,12 @@ func _drop_slot(p: SimPlayer, slot: int) -> void:
 	var floor_hit := _ray(s.position + Vector3.UP * 0.5, s.position + Vector3.DOWN * 20.0)
 	var at: Vector3 = floor_hit.position if not floor_hit.is_empty() else s.position
 	_add_item(spot, s.weapons[slot], at, s.mag[slot], s.reserve[slot], tick + Balance.PLAYER.drop_despawn_ticks)
+
+
+## The infinite-ammo sidearm is not worth a floor item; everything else is.
+func slot_drop_allowed(p: SimPlayer, slot: int) -> bool:
+	var w := p.state.weapon(slot)
+	return w != null and w.id != &"mag_pistol"
 
 
 ## Death or leaving: a held power weapon drops with its remaining ammo.
