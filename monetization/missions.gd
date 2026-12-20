@@ -3,7 +3,8 @@ extends RefCounted
 ## Mission definitions and the pure check "is this mission complete for these
 ## stats". Stat paths use the real ProfileData stats ("wins", "vs_bots.kills").
 ##
-## Not connected to matches yet: nothing awards mission XP. Online, the server
+## Offline, MissionTracker counts real match stats per period and pays pass XP
+## once per claim (stored locally). Online, the server
 ## evaluates missions from its own match results (the client never reports
 ## progress), rotates daily/weekly sets and pays the pass XP.
 ## XP here feeds the cosmetic battle pass only.

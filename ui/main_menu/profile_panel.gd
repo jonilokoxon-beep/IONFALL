@@ -8,7 +8,7 @@ extends Control
 
 signal closed
 
-enum Tab { CUSTOMIZE, STATS }
+enum Tab { CUSTOMIZE, STATS, MISSIONS }
 
 var customize := CustomizeView.new()
 var _tabs := TabContainer.new()
@@ -20,6 +20,7 @@ var _xp_label: Label
 var _grid: GridContainer
 var _notes: Label
 var _back: Button
+var _missions_box: VBoxContainer
 
 
 func _init() -> void:
@@ -85,6 +86,14 @@ func _init() -> void:
 	_notes = UiStyle.label("", &"DimLabel")
 	_notes.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_column.add_child(_notes)
+	var mscroll := ScrollContainer.new()
+	mscroll.name = "PROFILE_TAB_MISSIONS"
+	mscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tabs.add_child(mscroll)
+	_missions_box = VBoxContainer.new()
+	_missions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_missions_box.add_theme_constant_override("separation", 10)
+	mscroll.add_child(_missions_box)
 	_back = UiStyle.menu_button("MENU_BACK", &"PrimaryButton")
 	_back.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_back.custom_minimum_size.x = 240
@@ -112,6 +121,7 @@ func _tile(value: String, caption: String, sub: String = "") -> Control:
 ## `player_name`: the callsign in the menu's name field.
 func open(player_name: String, tab: Tab = Tab.CUSTOMIZE) -> void:
 	customize.load_profile(player_name)
+	_refresh_missions()
 	var d := Profile.data
 	var s := d.stats()
 	var lv := ProfileData.level_for(d.xp())
@@ -156,3 +166,56 @@ func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
+
+
+## Missions and season progress from the real profile stats. Progress counts
+## only matches played since the period began; claims pay pass XP once.
+func _refresh_missions() -> void:
+	if MissionTracker.sync(Profile.data, int(Time.get_unix_time_from_system())) and not Profile.read_only:
+		Profile.save()
+	for c in _missions_box.get_children():
+		c.queue_free()
+	var season := SeasonPass.current()
+	var xp := MissionTracker.season_xp(Profile.data)
+	var lvl := SeasonPass.level_for_xp(season, xp)
+	var head := UiStyle.label("%s  -  %s %d / %d  (%d XP)" % [str(season.get("name", "")), tr("MISSIONS_PASS_LEVEL"),
+			lvl, int(season.get("max_level", 0)), xp], &"HeaderLabel")
+	head.add_theme_font_size_override("font_size", 24)
+	_missions_box.add_child(head)
+	var note := UiStyle.label(tr("MISSIONS_LOCAL_NOTE"), &"DimLabel")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_missions_box.add_child(note)
+	for m: Dictionary in Missions.all_missions():
+		var card := PanelContainer.new()
+		card.theme_type_variation = &"CardPanel"
+		_missions_box.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		card.add_child(row)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		info.add_child(UiStyle.label("%s  [%s]" % [str(m.title), tr("MISSIONS_" + str(m.period).to_upper())], &"Label"))
+		var done := MissionTracker.progress(Profile.data, str(m.id))
+		var bar := ProgressBar.new()
+		bar.max_value = int(m.target)
+		bar.value = done
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 8
+		info.add_child(bar)
+		info.add_child(UiStyle.label("%d / %d   +%d XP" % [done, int(m.target), int(m.xp)], &"DimLabel"))
+		var claimed := bool(Profile.data.data.get("missions", {}).get(m.id, {}).get("claimed", false))
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(150, 48)
+		btn.text = tr("MISSIONS_CLAIMED") if claimed else tr("MISSIONS_CLAIM")
+		btn.disabled = Profile.read_only or not MissionTracker.is_claimable(Profile.data, str(m.id))
+		btn.pressed.connect(_claim.bind(str(m.id)))
+		row.add_child(btn)
+
+
+func _claim(mission_id: String) -> void:
+	if Profile.read_only:
+		return
+	if MissionTracker.claim(Profile.data, mission_id) > 0:
+		Profile.save()
+	_refresh_missions()

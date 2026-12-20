@@ -196,6 +196,16 @@ SETTING_VALUE_MSAA_2X,MSAA 2×
 SETTING_VALUE_MSAA_4X,MSAA 4×
 PROFILE_TAB_CUSTOMIZE,Customise
 PROFILE_TAB_STATS,Stats
+PROFILE_TAB_MISSIONS,Missions
+MENU_MISSIONS,Missions
+MENU_STORE,Store
+MISSIONS_PASS_LEVEL,Pass level
+MISSIONS_LOCAL_NOTE,"Progress counts matches played after each period began. Rewards are pass XP for cosmetic rewards only; this is stored on your device (offline play)."
+MISSIONS_DAILY,Daily
+MISSIONS_WEEKLY,Weekly
+MISSIONS_SEASON,Season
+MISSIONS_CLAIM,Claim
+MISSIONS_CLAIMED,Claimed
 CUSTOMIZE_CALLSIGN,Callsign
 CUSTOMIZE_COLOR,Colour
 CUSTOMIZE_AUTO,Auto

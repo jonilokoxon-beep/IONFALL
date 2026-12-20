@@ -122,6 +122,15 @@ func _normalize() -> void:
 	cosmetics["owned"] = Array(cosmetics.get("owned", []))
 	cosmetics["equipped"] = Dictionary(cosmetics.get("equipped", {}))
 	data.cosmetics = CosmeticInventory.sanitize_data(cosmetics)
+	data.season_xp = maxi(int(data.get("season_xp", 0)), 0)
+	var missions: Dictionary = data.get("missions", {})
+	for id in missions.keys():
+		var e: Variant = missions[id]
+		if typeof(e) != TYPE_DICTIONARY or Missions.mission_by_id(str(id)).is_empty():
+			missions.erase(id)
+		else:
+			missions[id] = {"period": str(e.get("period", "")), "start": int(e.get("start", 0)), "claimed": bool(e.get("claimed", false))}
+	data.missions = missions
 
 
 # --- Progress ---

@@ -154,6 +154,10 @@ func _build_home() -> void:
 	top.alignment = BoxContainer.ALIGNMENT_END
 	column.add_child(top)
 	top.add_child(_player_card())
+	var missions := MenuKit.icon_button("check", "", func() -> void: _profile_panel.open(_player_name(), ProfilePanel.Tab.MISSIONS))
+	missions.set_meta("ui_key", "MENU_MISSIONS")
+	missions.tooltip_text = "MENU_MISSIONS"
+	top.add_child(missions)
 	var store := MenuKit.icon_button("shopping-cart", "", func() -> void: get_tree().change_scene_to_file("res://ui/store/store_screen.tscn"))
 	store.set_meta("ui_key", "MENU_STORE")
 	store.tooltip_text = "MENU_STORE"
