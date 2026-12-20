@@ -26,6 +26,8 @@ var target_center := Vector2.ZERO
 var target_radius: float = 0.0
 var initial_center := Vector2.ZERO
 var initial_radius: float = 0.0
+var _shrink_start_center := Vector2.ZERO
+var _shrink_start_radius: float = 0.0
 var phase_data: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
