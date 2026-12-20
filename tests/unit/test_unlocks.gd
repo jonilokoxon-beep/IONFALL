@@ -10,7 +10,10 @@ func test_schedule() -> void:
 	assert_true("UNLOCK_COLOR_5" in unlocked)
 	assert_eq(Unlocks.unlocked_between(8, 9).size(), 0)
 	var all := Unlocks.unlocked_between(0, 99)
-	assert_eq(all.size(), CharacterRig.SELECTABLE.size() + PlayerVisual.PALETTE.size())
+	assert_eq(all.size(), CharacterRig.SELECTABLE.size() + PlayerVisual.PALETTE.size() - Unlocks.COSMETIC_COLORS.size())
+	for i in Unlocks.COSMETIC_COLORS:
+		assert_true(CosmeticStore.item_by_id(Unlocks.COSMETIC_COLORS[i]).size() > 0, "skin %d exists in the catalog" % i)
+		assert_lt(i, PlayerVisual.PALETTE.size())
 
 
 func test_locked_picks_fall_back() -> void:
@@ -24,4 +27,16 @@ func test_locked_picks_fall_back() -> void:
 	assert_eq(MatchConfig.profile_color(), 0, "locked colour: auto")
 	Profile.data.data = saved_data
 	Settings.set_value("profile", "character", saved_char)
+	Settings.set_value("profile", "color", saved_color)
+
+
+func test_skin_colour_needs_ownership() -> void:
+	var saved_color: Variant = Settings.get_value("profile", "color")
+	var saved_data: Dictionary = Profile.data.data.duplicate(true)
+	Profile.data = ProfileData.fresh()
+	Settings.set_value("profile", "color", 13)
+	assert_eq(MatchConfig.profile_color(), 0, "unowned skin colour: auto")
+	CosmeticInventory.unlock_local(Profile.data, "sandstorm_operator")
+	assert_eq(MatchConfig.profile_color(), 13, "owned skin colour is used")
+	Profile.data.data = saved_data
 	Settings.set_value("profile", "color", saved_color)

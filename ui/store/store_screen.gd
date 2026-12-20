@@ -222,6 +222,14 @@ func _show_item(index: int) -> void:
 	_buy.text = "COMPRAS PRÓXIMAMENTE"
 
 
+## Equipping a soldier/armor skin sets the player colour everyone sees
+## (PlayerVisual.PALETTE); unequipping returns it to auto.
+func _apply_skin_colour(item: Dictionary, equipped: bool) -> void:
+	for index: int in Unlocks.COSMETIC_COLORS:
+		if Unlocks.COSMETIC_COLORS[index] == str(item.id):
+			Settings.set_value("profile", "color", index if equipped else 0)
+
+
 func _on_equip_pressed() -> void:
 	if _selected_item_id.is_empty() or not _inventory_view or Profile.read_only:
 		return
@@ -244,6 +252,7 @@ func _on_equip_pressed() -> void:
 		_status.text = "CAMBIO NO GUARDADO  •  ALMACENAMIENTO NO DISPONIBLE"
 	else:
 		_status.text = "EQUIPAMIENTO LOCAL ACTUALIZADO"
+		_apply_skin_colour(item, _is_equipped(item))
 	_refresh_catalog()
 
 

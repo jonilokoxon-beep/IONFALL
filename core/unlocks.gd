@@ -6,12 +6,24 @@ extends RefCounted
 
 ## Level needed for each PlayerVisual.PALETTE index (0 = auto).
 const COLOR_LEVELS := [1, 1, 1, 1, 1, 2, 4, 6, 8, 10, 12, 15]
+## PlayerVisual.PALETTE indices that come from owning a cosmetic (soldier or
+## armor skin) rather than from level. Local ownership only: colours are
+## cosmetic, never affect play, and the host just relays the index.
+const COSMETIC_COLORS := {12: "founder_sentinel", 13: "sandstorm_operator", 14: "nightwatch",
+		15: "crimson_armor", 16: "obsidian_plate", 17: "sunbreaker"}
 ## Level needed for each CharacterRig.SELECTABLE entry.
 const CHARACTER_LEVELS := {"sentinel": 1, "vanguard": 2, "operative": 3, "spacer": 5}
 
 
 static func level() -> int:
 	return ProfileData.level_for(Profile.data.xp()).level
+
+
+## Whether palette `index` can be picked now: by level, or by owning its skin.
+static func color_available(index: int) -> bool:
+	if COSMETIC_COLORS.has(index):
+		return CosmeticInventory.is_owned(Profile.data, COSMETIC_COLORS[index])
+	return color_level(index) <= level()
 
 
 static func color_level(index: int) -> int:

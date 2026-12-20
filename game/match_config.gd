@@ -150,7 +150,7 @@ static func profile_character() -> int:
 static func profile_color() -> int:
 	var v: Variant = Settings.get_value("profile", "color")
 	var i := clampi(v if v is int else 0, 0, PlayerVisual.PALETTE.size() - 1)
-	return i if Unlocks.color_level(i) <= Unlocks.level() else 0
+	return i if Unlocks.color_available(i) else 0
 
 
 ## The chosen primary weapon (Loadouts.PRIMARIES index).

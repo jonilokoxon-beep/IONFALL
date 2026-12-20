@@ -11,7 +11,10 @@ static var style: String = "sentinel"
 ## AUTO_COLORS by player id. Sent as an index in the handshake and roster.
 const PALETTE := [Color(0, 0, 0, 0), Color(0.31, 0.89, 1.0), Color(1.0, 0.55, 0.2), Color(0.36, 0.95, 0.5),
 		Color(0.62, 0.45, 1.0), Color(1.0, 0.3, 0.35), Color(1.0, 0.85, 0.25), Color(1.0, 0.45, 0.8),
-		Color(0.92, 0.95, 1.0), Color(0.2, 0.95, 0.8), Color(0.55, 0.6, 0.7), Color(1.0, 0.36, 0.1)]
+		Color(0.92, 0.95, 1.0), Color(0.2, 0.95, 0.8), Color(0.55, 0.6, 0.7), Color(1.0, 0.36, 0.1),
+		# 12+: cosmetic skins (soldier/armor), unlocked by owning the item (Unlocks.COSMETIC_COLORS)
+		Color(1.0, 0.82, 0.3), Color(0.85, 0.62, 0.35), Color(0.18, 0.24, 0.3),
+		Color(0.78, 0.1, 0.16), Color(0.1, 0.1, 0.12), Color(1.0, 0.72, 0.38)]
 const AUTO_COLORS := [Color(0.55, 0.45, 1.0), Color(0.3, 0.85, 0.5), Color(0.95, 0.4, 0.6), Color(0.9, 0.85, 0.3)]
 const BOT_COLOR := Color(0.95, 0.5, 0.2)
 
