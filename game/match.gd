@@ -37,6 +37,7 @@ var _flag_bases: Array = []  ## CTF: the map's flag bases
 var _aim_assist := AimAssist.new()
 var audio := GameAudio.new()
 var hud: Hud
+var _was_out := false  ## battle royale: eliminated last frame
 var _zone_view: ToxicZoneView  ## battle royale only
 var _zone_ground := 0.0
 var touch := TouchControls.new()
@@ -462,13 +463,64 @@ func _team_scores() -> PackedInt32Array:
 ## Whose eyes the match is seen through: our player, or the watched one
 ## while spectating (so hit markers, damage and the death cam follow them).
 func local_id() -> int:
-	if spectating():
+	if _pure_spectator():
 		return _spec_target
 	return client.local_id if client != null else ServerSession.LOCAL_PLAYER_ID
 
 
-func spectating() -> bool:
+## Watching without a player (joined as a spectator).
+func _pure_spectator() -> bool:
 	return (server != null and server.local_spectating) or (client != null and client.spectate)
+
+
+## Input is off from the moment we are eliminated until the match is over.
+func _track_elimination() -> void:
+	var out := _br_eliminated()
+	if out == _was_out:
+		return
+	_was_out = out
+	if not _paused:
+		input.enabled = not out and not _pure_spectator()
+		input.reset_held()
+		touch.release_all()
+
+
+## Watching because we were eliminated from a battle royale (the player still
+## exists; the camera follows someone alive until the match ends).
+func spectating() -> bool:
+	return _pure_spectator() or _br_eliminated()
+
+
+func _own_id() -> int:
+	return client.local_id if client != null else ServerSession.LOCAL_PLAYER_ID
+
+
+## True from our elimination until the match ends (results, next countdown).
+func _br_eliminated() -> bool:
+	if _game_mode() != GameMode.BR or _pure_spectator():
+		return false
+	if server != null:
+		var roster := server.br_roster
+		return roster != null and roster.state == BattleRoyaleRoster.State.ACTIVE \
+				and roster.alive_ids.has(ServerSession.LOCAL_PLAYER_ID) \
+				and not bool(roster.alive_ids[ServerSession.LOCAL_PLAYER_ID])
+	if client == null or client.latest_snapshot == null or client.zone.is_empty() or client.phase != MatchPhase.PLAYING:
+		return false
+	var own: PlayerSimState = client.latest_snapshot.owner_state
+	return own != null and not own.alive
+
+
+## A player worth watching: alive, and not us.
+func _watchable(id: int) -> bool:
+	if id == _own_id() and _br_eliminated():
+		return false
+	if server != null:
+		var p: SimPlayer = server.world.players.get(id)
+		return p != null and p.state.alive
+	if client == null or client.latest_snapshot == null:
+		return false
+	var e: NetEntity = client.latest_snapshot.entities.get(id)
+	return e != null and (e.flags & NetEntity.FLAG_ALIVE) != 0
 
 
 # --- Simulation (host / offline) ---
@@ -521,10 +573,11 @@ func _process(delta: float) -> void:
 		_render_host(delta)
 	else:
 		_watch_connection()
-		if client.is_predicting():
+		if client.is_predicting() and not _br_eliminated():
 			_render_client(delta)
-		elif client.spectate and client.latest_snapshot != null:
+		elif (client.spectate or _br_eliminated()) and client.latest_snapshot != null:
 			_render_client_spectator(delta)
+	_track_elimination()
 	_update_blobs()
 	Diagnostics.time_section("visuals", t0)
 	t0 = Time.get_ticks_usec()
@@ -639,7 +692,7 @@ func _render_host(delta: float) -> void:
 ## everyone else drawn as usual.
 func _render_spectator(delta: float) -> void:
 	var world := server.world
-	if not world.players.has(_spec_target):
+	if not world.players.has(_spec_target) or (_br_eliminated() and not _watchable(_spec_target)):
 		_cycle_spectator(1)
 		if not world.players.has(_spec_target):
 			return  # no one to watch yet
@@ -683,7 +736,7 @@ func _render_spectator(delta: float) -> void:
 func _render_client_spectator(delta: float) -> void:
 	var states := client.remote_states()
 	_remote_cache = states
-	if not states.has(_spec_target):
+	if not states.has(_spec_target) or (_br_eliminated() and not _watchable(_spec_target)):
 		_cycle_spectator(1)
 		if not states.has(_spec_target):
 			return  # no one to watch yet
@@ -739,6 +792,10 @@ func _cycle_spectator(step: int) -> void:
 	if ids.is_empty():
 		return
 	ids.sort()
+	if _br_eliminated():  # only the living are worth watching
+		ids = ids.filter(_watchable)
+		if ids.is_empty():
+			return
 	var i := ids.find(_spec_target)
 	_spec_target = ids[posmod(i + step, ids.size()) if i >= 0 else 0]
 	_death_cam = {}
@@ -1301,10 +1358,10 @@ func _handle_event(e: Dictionary) -> void:
 				_death_cam = {"pos": e.position + Vector3(0.0, 1.6, 0.0), "killer": e.killer,
 						"until": _time + DEATH_CAM_SECONDS, "suicide": e.suicide}
 		"results":
-			_results.show_results(e, -1 if spectating() else me)
+			_results.show_results(e, -1 if _pure_spectator() else me)
 			_results_applied = true
 			_results.footer_extra = ""
-			if not spectating():  # watching earns nothing
+			if not _pure_spectator():  # watching earns nothing; an eliminated player still does
 				var gained := Profile.apply_results(e, me)
 				_results.show_xp(gained, Profile.data.xp())
 			_results_until = _time + Balance.MODES.post_match_ticks / float(Sim.TICK_RATE)

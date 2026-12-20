@@ -144,3 +144,30 @@ func test_other_modes_have_no_zone() -> void:
 	s2.start(-1, SimHarness.MOVEMENT, SimHarness.loadout(), TestArenaLayout.spawn_points())
 	assert_true(s2.zone_snapshot().is_empty())
 	assert_null(s2.br_roster)
+
+
+func test_placement_xp_rewards_the_top_ten_only() -> void:
+	assert_eq(ProfileData.br_placement_xp(1), 100)
+	assert_eq(ProfileData.br_placement_xp(10), 10)
+	assert_eq(ProfileData.br_placement_xp(11), 0)
+	assert_eq(ProfileData.br_placement_xp(0), 0)
+
+
+func test_battle_royale_results_pay_placement_once() -> void:
+	var rows: Array = []
+	for i in 4:
+		rows.append({"id": 10 + i, "bot": false, "name": "P%d" % i, "score": 4 - i, "ticks_played": 600, "kills": 0,
+				"kills_vs_bots": 0, "deaths": 0, "deaths_vs_bots": 0, "assists": 0, "assists_vs_bots": 0, "suicides": 0,
+				"headshot_kills": 0, "shots": 0, "hits": 0, "damage_dealt": 0.0, "damage_taken": 0.0, "best_streak": 0,
+				"weapon_kills": {}, "team": GameMode.NO_TEAM})
+	var results := {"result_id": "x-1", "players": rows, "winner": 10, "humans": 4, "mode": GameMode.BR}
+	var winner := ProfileData.fresh()
+	var second := ProfileData.fresh()
+	var base := ProfileData.xp_for(rows[0], true, true, 4)
+	assert_eq(winner.apply_results(results, 10), base + 100)
+	assert_eq(winner.apply_results(results, 10), -1, "idempotent")
+	assert_eq(second.apply_results(results, 11), ProfileData.xp_for(rows[1], false, true, 4) + 90)
+	var ffa := results.duplicate()
+	ffa.mode = GameMode.FFA
+	ffa.result_id = "x-2"
+	assert_eq(ProfileData.fresh().apply_results(ffa, 10), base, "other modes get no placement bonus")

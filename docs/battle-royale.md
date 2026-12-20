@@ -33,13 +33,22 @@
 - Limits: no ammo categories (rifles keep infinite reserve as in the arena
   modes), no backpack/inventory screen, no armour tiers, no loot chests.
 
+## Elimination and rewards (new)
+- Eliminated players keep watching someone alive (click / next-prev switches; the
+  camera moves on when the watched player dies); input is off; they still receive
+  results and XP (pure spectators earn nothing).
+- Placement XP in BR: 10 XP per place inside the top 10 (1st = 100) on top of the
+  usual win and complete bonuses; the result id keeps it idempotent.
+- Tests: `test_battle_royale_spectate.gd` (offline match scene), placement XP tests.
+  Networked clients use the same path (`_br_eliminated` reads the snapshot) but it
+  has only been exercised offline, not with a real second client.
+
 ## Not done (blocks calling it a finished Battle Royale)
 - A large map. The current maps are arenas (RED CANYON 192 x 128 m), so a match
   is short and crowded. No cities, buildings with interiors, bridges, tunnels.
 - Ammo types, an inventory screen, armour tiers, backpack capacity.
-- Deployment/parachute, a minimap and a zone arrow on the HUD, spectating the
-  winner after you die (the spectator code exists but is not wired to BR),
-  danger sounds, BR-specific lobby and results screen, XP rewards for placement.
+- Deployment/parachute, a minimap and a zone arrow on the HUD, danger sounds,
+  BR-specific lobby and results screen (results use the generic table).
 - Vehicles, remote-player cosmetics beyond the colour, emotes.
 - Load tests at 16 / 24 / 32 / 50 players. Nothing above the current limits has
   been measured; do not claim it.
