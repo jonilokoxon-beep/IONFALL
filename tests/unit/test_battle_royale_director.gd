@@ -58,3 +58,20 @@ func test_match_can_finish_and_stops_zone_damage() -> void:
 
 func test_invalid_phase_data_is_rejected() -> void:
 	assert_false(director.configure(Vector2.ZERO, 100.0, [{"radius": 0.0, "warning_ticks": 1, "shrink_ticks": 1, "hold_ticks": 0, "damage_per_second": 1.0}]))
+
+
+func test_shrink_is_linear_and_independent_of_call_frequency() -> void:
+	var stepped := BattleRoyaleDirector.new()
+	var phases: Array[Dictionary] = [{"radius": 60.0, "warning_ticks": 10, "shrink_ticks": 20, "hold_ticks": 5, "damage_per_second": 4.0}]
+	assert_true(stepped.configure(Vector2.ZERO, 100.0, phases, 9))
+	stepped.start(0)
+	for t in range(0, 21):
+		stepped.advance(t)
+	director.start(0)
+	director.advance(20)  # one call, jumping through the warning phase
+	var jumped := BattleRoyaleDirector.new()
+	assert_true(jumped.configure(Vector2.ZERO, 100.0, phases, 9))
+	jumped.start(0)
+	jumped.advance(20)
+	assert_almost_eq(stepped.current_radius, jumped.current_radius, 0.001, "same radius stepped or jumped")
+	assert_almost_eq(jumped.current_radius, 80.0, 0.001, "halfway through a 100 -> 60 shrink")

@@ -67,39 +67,52 @@ func start(at_tick: int) -> void:
 func advance(at_tick: int) -> Dictionary:
 	if phase == Phase.WAITING or phase == Phase.ENDED:
 		return snapshot(at_tick)
+	# Loop so a late or jumping tick still lands in the right phase (one
+	# transition per pass); the guard stops an endless loop on bad data.
+	for _guard in range(phase_data.size() * 3 + 3):
+		var before := phase
+		var before_index := phase_index
+		_step(at_tick)
+		if phase == before and phase_index == before_index:
+			break
+	return snapshot(at_tick)
+
+
+func _step(at_tick: int) -> void:
 	var elapsed := maxi(at_tick - phase_started_tick, 0)
-	var p: Dictionary = phase_data[phase_index]
+	var p: Dictionary = phase_data[phase_index] if phase_index >= 0 and phase_index < phase_data.size() else {}
 	match phase:
 		Phase.WARNING:
 			if elapsed >= int(p.warning_ticks):
 				phase = Phase.SHRINKING
 				phase_started_tick += int(p.warning_ticks)
-				elapsed = at_tick - phase_started_tick
+				_shrink_start_center = current_center
+				_shrink_start_radius = current_radius
+				elapsed = maxi(at_tick - phase_started_tick, 0)
 		Phase.SHRINKING:
-			var duration := maxi(int(p.shrink_ticks), 1)
-			var t := clampf(float(elapsed) / float(duration), 0.0, 1.0)
-			current_center = current_center.lerp(target_center, t)
-			current_radius = lerpf(current_radius, target_radius, t)
-			if elapsed >= duration:
-				current_center = target_center
-				current_radius = target_radius
-				phase = Phase.HOLDING
-				phase_started_tick += duration
-				elapsed = at_tick - phase_started_tick
-		Phase.HOLDING:
-			if elapsed >= int(p.hold_ticks):
-				phase_index += 1
-				if phase_index >= phase_data.size():
-					phase = Phase.FINAL
-					phase_started_tick = at_tick
-				else:
-					phase = Phase.WARNING
-					phase_started_tick += int(p.hold_ticks)
-					_choose_target()
-		Phase.FINAL:
-			# Final circle holds until the server declares a winner.
 			pass
-	return snapshot(at_tick)
+	if phase == Phase.SHRINKING:
+		var duration := maxi(int(p.shrink_ticks), 1)
+		var t := clampf(float(elapsed) / float(duration), 0.0, 1.0)
+		# Linear from where the shrink began, so it is the same however often it is called.
+		current_center = _shrink_start_center.lerp(target_center, t)
+		current_radius = lerpf(_shrink_start_radius, target_radius, t)
+		if elapsed >= duration:
+			current_center = target_center
+			current_radius = target_radius
+			phase = Phase.HOLDING
+			phase_started_tick += duration
+		return
+	if phase == Phase.HOLDING:
+		elapsed = maxi(at_tick - phase_started_tick, 0)
+		if elapsed >= int(p.hold_ticks):
+			phase_started_tick += int(p.hold_ticks)
+			phase_index += 1
+			if phase_index >= phase_data.size():
+				phase = Phase.FINAL
+			else:
+				phase = Phase.WARNING
+				_choose_target()
 
 
 func finish() -> void:
