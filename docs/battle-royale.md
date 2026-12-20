@@ -44,8 +44,9 @@
   has only been exercised offline, not with a real second client.
 
 ## Not done (blocks calling it a finished Battle Royale)
-- A large map. The current maps are arenas (RED CANYON 192 x 128 m), so a match
-  is short and crowded. No cities, buildings with interiors, bridges, tunnels.
+- CINDER BASIN (360 x 280 m) now exists (see `docs/maps/cinder-basin.md`) but has
+  not been played by a human, and BR does not yet use it by default; it still
+  spawns everyone from the spawn list (40 points), there is no deployment.
 - Ammo types, an inventory screen, armour tiers, backpack capacity.
 - Deployment/parachute, a minimap and a zone arrow on the HUD, danger sounds,
   BR-specific lobby and results screen (results use the generic table).
