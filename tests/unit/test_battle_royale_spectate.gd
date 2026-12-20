@@ -20,6 +20,7 @@ func _start_br() -> void:
 	m.server.br_time_scale = 0.02
 	m.server._set_phase(MatchPhase.COUNTDOWN, m.server.world.tick + 2)
 	await wait_physics_frames(6)
+	m.server.skip_deployment()
 
 
 func test_alive_player_is_not_spectating() -> void:

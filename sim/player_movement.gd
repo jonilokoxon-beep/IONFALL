@@ -20,6 +20,9 @@ static func step(p: SimPlayer, cmd: PlayerCommand, executed: int) -> void:
 	if s.move_state == Move.MANTLE:
 		_step_mantle(p)
 		return
+	if s.is_deploying():
+		Deploy.step(p, cmd, executed)
+		return
 	if s.is_on_floor():
 		var pad_target := JumpPads.target_at(p.get_world_3d().direct_space_state, s.position)
 		if pad_target != Vector3.INF:
@@ -201,7 +204,7 @@ static func _move_and_collide(p: SimPlayer) -> void:
 			p.global_position += col.get_travel()
 
 	if grounded:
-		if s.move_state == Move.AIR:
+		if s.move_state == Move.AIR or s.move_state == Move.FALL or s.move_state == Move.GLIDE:
 			s.move_state = Move.GROUND
 		s.velocity.y = 0.0
 		s.ticks_since_floor = 0

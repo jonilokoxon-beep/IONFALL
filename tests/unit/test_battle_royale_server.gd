@@ -30,6 +30,7 @@ func _tick(n: int = 1) -> void:
 func _begin() -> void:
 	server._set_phase(MatchPhase.COUNTDOWN, world.tick + 2)
 	_tick(4)
+	server.skip_deployment()
 
 
 func test_mode_is_registered_and_no_respawn() -> void:
@@ -94,6 +95,7 @@ func test_new_match_after_results_has_a_fresh_roster() -> void:
 	_tick(Balance.MODES.countdown_ticks + 5)
 	assert_eq(server.phase, MatchPhase.PLAYING)
 	assert_eq(server.br_roster.remaining_players(), 4, "everyone is back")
+	assert_not_null(server.br_deploy, "the second match flies the helicopter too")
 	for id: int in world.players:
 		assert_true(world.players[id].state.alive)
 

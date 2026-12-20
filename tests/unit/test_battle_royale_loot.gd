@@ -29,6 +29,7 @@ func _tick(n: int = 1) -> void:
 func _begin() -> void:
 	server._set_phase(MatchPhase.COUNTDOWN, world.tick + 2)
 	_tick(4)
+	server.skip_deployment()
 
 
 func test_roll_is_seeded_and_covers_rarities() -> void:

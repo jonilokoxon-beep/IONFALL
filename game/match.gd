@@ -39,6 +39,8 @@ var audio := GameAudio.new()
 var hud: Hud
 var _was_out := false  ## battle royale: eliminated last frame
 var _zone_view: ToxicZoneView  ## battle royale only
+var _deploy_view: DeployView  ## battle royale only: helicopter, canopy, wind, readout
+var _deploy_seen: bool = false
 var _zone_ground := 0.0
 var touch := TouchControls.new()
 
@@ -578,6 +580,7 @@ func _process(delta: float) -> void:
 		elif (client.spectate or _br_eliminated()) and client.latest_snapshot != null:
 			_render_client_spectator(delta)
 	_track_elimination()
+	_update_deploy(delta)
 	_update_blobs()
 	Diagnostics.time_section("visuals", t0)
 	t0 = Time.get_ticks_usec()
@@ -587,6 +590,26 @@ func _process(delta: float) -> void:
 	_update_banner()
 	_update_match_ui(delta)
 	Diagnostics.time_section("ui", t0)
+
+
+## Battle royale deployment: the helicopter, the chase camera while riding, the
+## canopy and the altitude readout. Runs after the player view was placed.
+func _update_deploy(delta: float) -> void:
+	if _deploy_view == null:
+		return
+	var me := _local_player()
+	var state: PlayerSimState = me.state if me != null and not spectating() else null
+	var tick := (float(server.world.tick) + Engine.get_physics_interpolation_fraction()) if server != null \
+			else (client.clock.server_time() if client != null else 0.0)
+	var z := _zone_state()
+	if state != null and state.move_state == PlayerSimState.Move.TRANSPORT and not _deploy_seen:
+		_deploy_seen = true
+		input.look_yaw = state.yaw  # start looking along the flight
+		input.look_pitch = -0.12
+	elif state != null and not state.is_deploying():
+		_deploy_seen = false
+	_deploy_view.set_tick_hint(tick)
+	_deploy_view.update(z.get("heli", {}), tick, state, view, input.look_yaw, input.look_pitch, delta)
 
 
 ## Contact shadows under everyone shown, and under us, when realtime shadows
@@ -1444,6 +1467,8 @@ func _build_ui() -> void:
 	if _game_mode() == GameMode.BR:
 		_zone_view = ToxicZoneView.new()
 		add_child(_zone_view)
+		_deploy_view = DeployView.new()
+		add_child(_deploy_view)
 		pickups.set_rarity_glow(true)
 	hud = HUD_SCENE.instantiate()
 	layer.add_child(hud)

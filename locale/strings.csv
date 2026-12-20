@@ -405,3 +405,9 @@ MAP_RED_CANYON,RED CANYON
 MAP_RED_CANYON_BLURB,Open desert battlefield with canyon ridges and long sightlines
 MAP_CINDER_BASIN,CINDER BASIN
 MAP_CINDER_BASIN_BLURB,Battle royale basin: a city, two bases, a river and a basalt mountain
+DEPLOY_RIDING,"HELICOPTER  -  altitude %d m  -  %d km/h"
+DEPLOY_JUMP_NOW,Over the battlefield: JUMP to deploy
+DEPLOY_WAIT_WINDOW,Approaching the drop zone... you are dropped automatically at the edge
+DEPLOY_AIR,"Altitude %d m  -  descent %d km/h  -  speed %d km/h"
+DEPLOY_OPEN_CHUTE,SPRINT to dive  -  JUMP to open the canopy (it opens by itself near the ground)
+DEPLOY_GLIDING,Canopy open  -  steer to your landing spot

@@ -70,6 +70,10 @@ func encode(baseline: Dictionary, events_bytes: Array[PackedByteArray]) -> Packe
 	if not zone.is_empty():
 		w.u8(zone.phase).u8(mini(zone.index + 1, 255)).u8(mini(zone.alive, 255)).u16(mini(zone.left, 65535)) \
 				.u8(mini(int(zone.dps), 255)).f32(zone.cx).f32(zone.cz).f32(zone.r).f32(zone.tcx).f32(zone.tcz).f32(zone.tr)
+		var heli: Dictionary = zone.get("heli", {})
+		w.u8(1 if not heli.is_empty() else 0)
+		if not heli.is_empty():
+			w.f32(heli.fx).f32(heli.fz).f32(heli.tx).f32(heli.tz).u32(heli.t0).u32(heli.t1).f32(heli.cx).f32(heli.cz).f32(heli.wr)
 	w.u8(events_bytes.size())
 	for b in events_bytes:
 		w.bytes(b)
@@ -133,7 +137,10 @@ static func decode(data: PackedByteArray, baselines: Dictionary) -> Snapshot:
 		s.wave = {"wave": r.u8(), "fighting": r.u8() == 1, "left": r.u8(), "next": r.u16()}
 	if r.u8() == 1:
 		s.zone = {"phase": r.u8(), "index": r.u8() - 1, "alive": r.u8(), "left": r.u16(), "dps": r.u8(),
-				"cx": r.f32(), "cz": r.f32(), "r": r.f32(), "tcx": r.f32(), "tcz": r.f32(), "tr": r.f32()}
+				"cx": r.f32(), "cz": r.f32(), "r": r.f32(), "tcx": r.f32(), "tcz": r.f32(), "tr": r.f32(), "heli": {}}
+		if r.u8() == 1:
+			s.zone.heli = {"fx": r.f32(), "fz": r.f32(), "tx": r.f32(), "tz": r.f32(), "t0": r.u32(), "t1": r.u32(),
+					"cx": r.f32(), "cz": r.f32(), "wr": r.f32()}
 	var ne := r.u8()
 	if ne > MAX_EVENTS:
 		return null
@@ -186,7 +193,7 @@ static func read_owner(r: Wire.Reader) -> PlayerSimState:
 	s.weapon_slot = r.u8()
 	s.switch_ticks = r.u8()
 	var n := r.u8()
-	if n > 8 or s.move_state > PlayerSimState.Move.DEAD or s.stance > PlayerSimState.Stance.SLIDE:
+	if n > 8 or s.move_state > PlayerSimState.Move.GLIDE or s.stance > PlayerSimState.Stance.SLIDE:
 		r.ok = false
 		return s
 	# Packed arrays are value types: resize each field directly.

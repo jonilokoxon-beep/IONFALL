@@ -43,6 +43,28 @@
   Networked clients use the same path (`_br_eliminated` reads the snapshot) but it
   has only been exercised offline, not with a real second client.
 
+## Deployment (helicopter, jump, fall, canopy, landing)
+- Every BR match starts with everyone riding the transport helicopter (`PlayerSimState.Move.TRANSPORT`).
+  The route is seeded by the match seed (`BattleRoyaleDeployment`), crosses the play area at 230 m,
+  24 m/s, and is sent in the zone block of every snapshot (protocol 13).
+- JUMP leaves the helicopter only inside the jump window (half the zone radius around the centre);
+  outside it the server puts the rider back. Riders who never jump are dropped straight down where
+  the helicopter leaves the window. A disconnected rider is eliminated and does not block anything.
+- Free fall (`Deploy`): steer, SPRINT dives; JUMP opens the canopy (min 25 m up); the canopy opens by
+  itself under 70 m above ground (or under y = 70 over a void). Glide: 7 m/s down, 15 m/s forward.
+  No weapons while deploying. Landing keeps 30 % of the horizontal speed.
+- Server safety: a player who falls below y = -20 while deploying goes back to a spawn; a landing
+  outside the playable ground (spawn bounds + 12 m, e.g. on the cliffs) is moved inside once.
+- The zone starts when the helicopter drops the last riders.
+- Bots choose a random navmesh landing spot, jump when the route passes within reach (or at the closest
+  approach), steer, dive while far, open the canopy at 140 m and then roam.
+- Client: `DeployView` (helicopter model `TransportHelicopter`, chase camera while riding, canopy overhead
+  while gliding, altitude/speed readout, engine and wind loops, canopy sound), `PlayerVisual` shows other
+  players belly-down in free fall and under a canopy; riders in the helicopter are not drawn as bodies.
+- Tests: `test_battle_royale_deploy.gd` (7) and `test_deploy_cinder_basin.gd` (12 bots on the real map).
+- Not verified: the client path over a real network (only the wire round trip), the camera and HUD by a human,
+  Android touch jump button during the helicopter ride, audio by ear.
+
 ## Not done (blocks calling it a finished Battle Royale)
 - CINDER BASIN (360 x 280 m) now exists (see `docs/maps/cinder-basin.md`) but has
   not been played by a human, and BR does not yet use it by default; it still

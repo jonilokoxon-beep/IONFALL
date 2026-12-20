@@ -265,6 +265,8 @@ func update_view(feet: Vector3, eye_height: float, yaw: float, pitch: float, s: 
 		fov_target = SLIDE_FOV
 	elif s.sprinting:
 		fov_target = SPRINT_FOV
+	elif s.move_state == PlayerSimState.Move.FALL:
+		fov_target = SPRINT_FOV * 2.0
 	_fov_extra = lerpf(_fov_extra, fov_target * (0.5 + 0.5 * shake), minf(1.0, delta * 6.0))
 	scope_amount = move_toward(scope_amount, 1.0 if _scope_target and s.alive else 0.0, delta / SCOPE_TIME)
 	var zoom := lerpf(1.0, _scope_zoom, scope_amount)

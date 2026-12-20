@@ -105,6 +105,12 @@ var br_centre := Vector2.ZERO
 var br_radius := 0.0
 ## Seconds the zone's timers are scaled to (1 = the long full-size schedule).
 var br_time_scale := 0.25
+## The transport helicopter while a battle royale is deploying (null otherwise).
+var br_deploy: BattleRoyaleDeployment
+var _br_checked: Dictionary = {}  ## ids whose landing spot was validated
+var _br_area := Rect2()  ## the playable ground (spawn bounds plus a margin)
+var _br_ejected: bool = false  ## the helicopter has left the play area and dropped its riders
+var _br_jumped: Dictionary = {}  ## ids that left the helicopter inside the jump window
 ## Recent (claimed - expected) view tick errors, for diagnostics and tests.
 var view_errors := FrameStats.new(600)
 ## Wall time of the last tick (simulation + snapshots), in microseconds.
@@ -620,7 +626,7 @@ func _update_phase() -> void:
 				if br_roster != null:
 					_br_spawn_loot()
 					br_roster.start(world.tick)
-					br_zone.start(world.tick)
+					_begin_deployment()
 				if waves != null:
 					waves.reset(world.tick)
 		MatchPhase.PLAYING:
@@ -659,6 +665,7 @@ func _update_phase() -> void:
 				phase_seq = 0
 				br_roster = null
 				br_zone = null
+				br_deploy = null
 				world.drop_all_on_death = false
 				if waves != null:  # the last wave's bots go
 					for id: int in bots.keys():
@@ -749,20 +756,142 @@ func zone_snapshot() -> Dictionary:
 	if br_zone == null or br_roster == null:
 		return {}
 	var z := br_zone.snapshot(world.tick)
-	return {"phase": z.phase, "index": z.phase_index, "alive": br_roster.remaining_players(),
+	var heli := br_deploy.to_dict() if br_deploy != null else {}
+	return {"heli": heli, "phase": z.phase, "index": z.phase_index, "alive": br_roster.remaining_players(),
 			"left": ceili(z.seconds_remaining), "dps": z.damage_per_second,
 			"cx": z.center.x, "cz": z.center.y, "r": z.radius,
 			"tcx": z.target_center.x, "tcz": z.target_center.y, "tr": z.target_radius}
 
 
+## Puts every contestant in the helicopter; the zone starts when it lands its last rider.
+func _begin_deployment() -> void:
+	br_deploy = BattleRoyaleDeployment.new()
+	br_deploy.plan(br_centre, br_radius * 0.5, world.match_seed, world.tick)
+	_br_jumped.clear()
+	_br_checked.clear()
+	_br_ejected = false
+	_br_area = Rect2(Vector2(world.spawn_points[0].origin.x, world.spawn_points[0].origin.z), Vector2.ZERO)
+	for t: Transform3D in world.spawn_points:
+		_br_area = _br_area.expand(Vector2(t.origin.x, t.origin.z))
+	_br_area = _br_area.grow(12.0)
+	var ids: Array = world.players.keys()
+	ids.sort()
+	var d := br_deploy.direction()
+	for i in ids.size():
+		var p: SimPlayer = world.players[ids[i]]
+		var s := p.state
+		s.spawn_protection_ticks = 0
+		s.move_state = PlayerSimState.Move.TRANSPORT
+		s.stance = PlayerSimState.Stance.STAND
+		s.yaw = atan2(-d.x, -d.y)
+		s.velocity = br_deploy.velocity()
+		s.position = br_deploy.rider_position(world.tick, i)
+		s.discontinuity_gen += 1
+		p.global_position = s.position
+	for brain in bots.values():
+		if brain is BotBrain:
+			brain.deployment = br_deploy
+	Log.i("server", "battle royale: helicopter from %s to %s, %d riders" % [br_deploy.from, br_deploy.to, ids.size()])
+
+
+## Test hook: ends the deployment at once with everyone standing on a spawn.
+func skip_deployment() -> void:
+	if br_deploy == null:
+		return
+	var ids: Array = world.players.keys()
+	ids.sort()
+	for i in ids.size():
+		var p: SimPlayer = world.players[ids[i]]
+		_br_checked[ids[i]] = true  # standing where the caller put them
+		if p.state.is_deploying():
+			p.state.move_state = PlayerSimState.Move.AIR
+			world.teleport(p, (world.spawn_points[i % world.spawn_points.size()] as Transform3D).origin)
+	if not _br_ejected:
+		_br_ejected = true
+		br_zone.start(world.tick)
+	br_deploy.end_tick = world.tick
+	_step_deployment()
+
+
+## A landing outside the playable ground (on the cliffs, say) is moved to the
+## nearest point inside it.
+func _validate_landing(p: SimPlayer) -> void:
+	var pos := p.state.position
+	var xz := Vector2(pos.x, pos.z)
+	if _br_area.has_point(xz):
+		return
+	var inside := Vector2(clampf(xz.x, _br_area.position.x, _br_area.end.x), clampf(xz.y, _br_area.position.y, _br_area.end.y))
+	var y := world.floor_at(inside.x, inside.y)
+	if is_nan(y):
+		y = (world.spawn_points[p.net_id % world.spawn_points.size()] as Transform3D).origin.y
+	world.teleport(p, Vector3(inside.x, y + 0.1, inside.y))
+	p.state.move_state = PlayerSimState.Move.AIR
+	Log.i("server", "battle royale: player %d landed off the map at %s, moved to %s" % [p.net_id, pos, p.state.position])
+
+
+## One tick of the helicopter: carry whoever has not jumped, check that jumps
+## happen inside the window, eject the rest at the end of the route, rescue
+## anyone who fell out of the map, then start the zone.
+func _step_deployment() -> void:
+	var ids: Array = world.players.keys()
+	ids.sort()
+	# Whoever is still aboard is dropped where the helicopter leaves the play
+	# area (straight down, so they land on the map and then steer).
+	var eject := not _br_ejected and br_deploy.progress(world.tick) > 0.5 and not br_deploy.in_window(world.tick)
+	for i in ids.size():
+		var id: int = ids[i]
+		var p: SimPlayer = world.players[id]
+		var s := p.state
+		if not s.alive:
+			continue
+		if s.move_state == PlayerSimState.Move.TRANSPORT:
+			if eject:
+				s.move_state = PlayerSimState.Move.FALL
+				s.velocity = Vector3(0, -3.0, 0)
+				_br_jumped[id] = true
+			else:
+				s.position = br_deploy.rider_position(world.tick, i)
+				s.velocity = br_deploy.velocity()
+				p.global_position = s.position
+		elif s.move_state == PlayerSimState.Move.FALL and not _br_jumped.has(id):
+			if br_deploy.in_window(world.tick):
+				_br_jumped[id] = true
+			else:  # the jump button is only live over the play area
+				s.move_state = PlayerSimState.Move.TRANSPORT
+				s.position = br_deploy.rider_position(world.tick, i)
+				s.velocity = br_deploy.velocity()
+				p.global_position = s.position
+	if eject:
+		_br_ejected = true
+		br_zone.start(world.tick)
+	if br_deploy.finished(world.tick):
+		br_deploy = null
+		_br_jumped.clear()
+		for brain in bots.values():
+			if brain is BotBrain:
+				brain.deployment = null
+
+
 ## One server tick of a battle royale: advance the zone, hurt whoever stands in
 ## the toxic field, remove latecomers and finish when one player is left.
 func _step_battle_royale() -> void:
+	if br_deploy != null:
+		_step_deployment()
 	br_zone.advance(world.tick)
+	var n_spawns := world.spawn_points.size()
 	for id: int in world.players:
 		var p: SimPlayer = world.players[id]
 		if not p.state.alive:
 			continue
+		if br_deploy != null or _br_ejected:
+			if not _br_checked.has(id) and not p.state.is_deploying() and p.state.move_state != PlayerSimState.Move.TRANSPORT:
+				_br_checked[id] = true
+				_validate_landing(p)
+		var landing := p.state.is_deploying() or ((br_deploy != null or _br_ejected) and not _br_checked.has(id))
+		if landing and p.state.position.y < -20.0 and n_spawns > 0:  # fell off the map on the way down: back on a spawn
+			p.state.move_state = PlayerSimState.Move.AIR
+			world.teleport(p, (world.spawn_points[id % n_spawns] as Transform3D).origin)
+			Log.w("server", "battle royale: player %d fell out of the map, put on a spawn" % id)
 		if not br_roster.alive_ids.has(id):
 			world.environment_damage(p, 100000.0)  # joined after the start: spectates
 			continue

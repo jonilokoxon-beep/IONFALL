@@ -56,6 +56,10 @@ func _init() -> void:
 	_save("flux_smg", _gun(0.1, 760.0, 260.0, 0.45, 0.75))
 	_save("melee_hit", _melee_hit())
 	_save("jump_pad", _jump_pad())
+	# Battle royale deployment (appended).
+	_save_loop("heli_loop", _heli_loop())
+	_save_loop("wind_loop", _wind_loop())
+	_save("chute_open", _chute_open())
 	print("gen_sounds: done")
 	quit()
 
@@ -375,6 +379,61 @@ func _jump_pad() -> PackedFloat32Array:
 		var air := lp * sin(PI * t / length) * 0.7
 		var tone := sin(tone_phase) * 0.12 * _env(t, 0.03, 0.35)
 		b[i] = thump * 0.8 + air + tone
+	return b
+
+
+## Helicopter: rotor chop (12 Hz, whole cycles per loop) over a low turbine
+## drone and a thin whine. The loop is 2 s so every component repeats exactly.
+func _heli_loop() -> PackedFloat32Array:
+	var seconds := 2.0
+	var b := _buffer(seconds)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var chop := pow(0.5 + 0.5 * sin(TAU * 12.0 * t), 2.2)
+		lp = _lp(lp, _rng.randf_range(-1.0, 1.0), 500.0)
+		lp2 = _lp(lp2, lp, 300.0)
+		var drone := sin(TAU * 55.0 * t) * 0.5 + sin(TAU * 110.0 * t) * 0.3 + sin(TAU * 165.0 * t) * 0.12
+		var whine := sin(TAU * 1100.0 * t) * 0.05 * (0.6 + 0.4 * sin(TAU * 0.5 * t))
+		b[i] = (lp * 1.6 * chop + lp2 * 1.2 + drone * 0.55 + whine) * 0.6
+	return b
+
+
+## Wind rush: filtered noise, cross-faded at the seam so it loops cleanly.
+func _wind_loop() -> PackedFloat32Array:
+	var seconds := 3.0
+	var fade := 0.4
+	var raw := _buffer(seconds + fade)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in raw.size():
+		var t := float(i) / RATE
+		lp = _lp(lp, _rng.randf_range(-1.0, 1.0), 1400.0 + 500.0 * sin(TAU * t / 3.0))
+		lp2 = _lp(lp2, lp, 2200.0)
+		raw[i] = lp2 * 2.2
+	var n := int(seconds * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var f := int(fade * RATE)
+	for i in n:
+		out[i] = raw[i]
+	for i in f:
+		var k := float(i) / f
+		out[i] = raw[i] * k + raw[n + i] * (1.0 - k)
+	return out
+
+
+## The canopy snapping open: a cloth thump with a short rising rush.
+func _chute_open() -> PackedFloat32Array:
+	var b := _buffer(0.7)
+	var lp := 0.0
+	var phase := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp = _lp(lp, _rng.randf_range(-1.0, 1.0), 900.0 + 2400.0 * (1.0 - exp(-t / 0.08)))
+		phase += TAU * lerpf(90.0, 45.0, minf(t / 0.3, 1.0)) / RATE
+		b[i] = lp * 1.3 * _env(t, 0.01, 0.2) + sin(phase) * 0.8 * _env(t, 0.004, 0.12)
 	return b
 
 

@@ -31,6 +31,8 @@ static func step(p: SimPlayer, cmd: PlayerCommand, executed: int, match_seed: in
 	if s.melee_cooldown > 0:
 		s.melee_cooldown -= 1
 	_settle_recoil(s)
+	if s.is_deploying():
+		return shots  # helicopter, free fall and canopy: no weapons
 	var busy := s.sprinting or s.move_state == PlayerSimState.Move.MANTLE
 
 	# Switching first: a slot request lives in one command only, and the
