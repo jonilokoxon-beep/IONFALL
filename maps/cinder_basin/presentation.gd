@@ -25,6 +25,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_geometry()
 	_build_props()
+	_build_dressing()
 	_build_atmosphere()
 
 
@@ -76,9 +77,9 @@ func _build_geometry() -> void:
 		K.FLOOR: _rock_material(ASH, ASH_DARK, ASH, 0.0, 0.6, 0.0),
 		K.BED: _rock_material(ASH_DARK, BASALT_A, ASH_DARK, 0.0, 1.0, 0.0),
 		K.ROCK: _rock_material(BASALT_A, BASALT_B, BASALT_C, 1.0, 1.6, 0.0),
-		K.CONCRETE: _flat_material(CONCRETE, 0.9, 0.0),
-		K.ROOF: _flat_material(ROOF_COL, 0.85, 0.1),
-		K.METAL: _flat_material(RUST, 0.6, 0.5),
+		K.CONCRETE: _surface_material(CONCRETE, 0.9, 0.0, 0.25),
+		K.ROOF: _surface_material(ROOF_COL, 0.85, 0.1, 0.3),
+		K.METAL: _surface_material(RUST, 0.6, 0.5, 0.2),
 		K.COVER: _rock_material(BASALT_C, BASALT_B, ASH_DARK, 1.0, 2.0, 0.0),
 		K.RAMP: _rock_material(ASH, BASALT_B, ASH_DARK, 0.4, 0.8, 0.0),
 		K.FORT: _fort_material(),
@@ -159,6 +160,40 @@ func _flat_material(color: Color, rough: float, metal: float) -> StandardMateria
 	return m
 
 
+## Walls and roofs: the flat colour broken up by a world-space grain and
+## stains (triplanar, so merged boxes of any size tile evenly) plus a bump.
+func _surface_material(color: Color, rough: float, metal: float, scale: float) -> StandardMaterial3D:
+	var m := _flat_material(color, rough, metal)
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+	noise.frequency = 0.04
+	noise.seed = 31
+	var grain := NoiseTexture2D.new()
+	grain.noise = noise
+	grain.width = 256
+	grain.height = 256
+	grain.seamless = true
+	var color_ramp := Gradient.new()
+	color_ramp.set_color(0, Color(0.62, 0.60, 0.58))
+	color_ramp.set_color(1, Color(1.0, 1.0, 1.0))
+	grain.color_ramp = color_ramp
+	m.albedo_texture = grain
+	var bump := NoiseTexture2D.new()
+	bump.noise = noise
+	bump.width = 256
+	bump.height = 256
+	bump.seamless = true
+	bump.as_normal_map = true
+	bump.bump_strength = 4.0
+	m.normal_enabled = true
+	m.normal_texture = bump
+	m.normal_scale = 0.6
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(scale, scale, scale)
+	return m
+
+
 func _fort_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = GRAPHITE
@@ -195,6 +230,82 @@ func _build_props() -> void:
 		node.position = p[1]
 		node.rotation_degrees.y = p[2]
 		props.add_child(node)
+
+
+## Windows, road paint, street lamps and burnt trees (CinderBasinDressing).
+func _build_dressing() -> void:
+	var boxes := CinderBasinLayout.terrain_boxes()
+	var glass := {}
+	for w: Array in CinderBasinDressing.windows(boxes):
+		_append(glass, 0, w[0], w[1], w[2])
+	if glass.has(0):
+		var gm := StandardMaterial3D.new()
+		gm.albedo_color = Color(0.04, 0.08, 0.11)
+		gm.roughness = 0.08
+		gm.metallic = 0.6
+		gm.emission_enabled = true
+		gm.emission = Color(0.25, 0.55, 0.65)
+		gm.emission_energy_multiplier = 0.08
+		_add_mesh("Windows", glass[0], gm, false)
+	var paint := {}
+	for m: Array in CinderBasinDressing.road_markings():
+		_append(paint, 0, m[0], m[1], m[2])
+	if paint.has(0):
+		_add_mesh("RoadMarkings", paint[0], _flat_material(Color(0.62, 0.58, 0.45), 0.9, 0.0), false)
+	# Lamps: one merged pole mesh and one merged emissive head mesh.
+	var poles := {}
+	var heads := {}
+	for l: Array in CinderBasinDressing.lamps():
+		var base: Vector3 = l[0]
+		_append(poles, 0, base + Vector3(0, 3.0, 0), Vector3(0.18, 6.0, 0.18), Vector3.ZERO)
+		_append(poles, 0, base + Vector3(-0.9, 6.0, 0), Vector3(2.0, 0.14, 0.14), Vector3.ZERO)
+		_append(heads, 0, base + Vector3(-1.7, 5.86, 0), Vector3(0.7, 0.14, 0.35), Vector3.ZERO)
+	if poles.has(0):
+		_add_mesh("LampPoles", poles[0], _fort_material(), true)
+		_add_mesh("LampHeads", heads[0], _trim_material(Color(1.0, 0.78, 0.45)), false)
+	# Burnt trees: trunk + two crowns, instanced.
+	var trees := CinderBasinDressing.trees(boxes)
+	if trees.is_empty():
+		return
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.12
+	trunk.bottom_radius = 0.28
+	trunk.height = 1.0
+	trunk.radial_segments = 6
+	trunk.rings = 1
+	var crown := SphereMesh.new()
+	crown.radius = 0.5
+	crown.height = 0.8
+	crown.radial_segments = 7
+	crown.rings = 4
+	var bark := _flat_material(Color(0.12, 0.10, 0.09), 0.95, 0.0)
+	var leaves := _flat_material(Color(0.20, 0.19, 0.13), 0.95, 0.0)
+	var mt := _multi("TreeTrunks", trunk, bark, trees.size())
+	var mc := _multi("TreeCrowns", crown, leaves, trees.size() * 2)
+	for i in trees.size():
+		var t: Array = trees[i]
+		var h: float = t[1]
+		var yaw: float = deg_to_rad(t[2])
+		var pos: Vector3 = t[0]
+		mt.multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(0, yaw, 0)).scaled(Vector3(1, h * 0.7, 1)), pos + Vector3(0, h * 0.35, 0)))
+		var big := Basis.from_euler(Vector3(0, yaw, 0)).scaled(Vector3(h * 0.9, h * 0.55, h * 0.9))
+		mc.multimesh.set_instance_transform(i * 2, Transform3D(big, pos + Vector3(0, h * 0.85, 0)))
+		var small := Basis.from_euler(Vector3(0, yaw + 1.0, 0)).scaled(Vector3(h * 0.6, h * 0.4, h * 0.6))
+		mc.multimesh.set_instance_transform(i * 2 + 1, Transform3D(small, pos + Vector3(h * 0.25, h * 0.55, h * 0.1)))
+
+
+func _multi(label: String, mesh: Mesh, mat: Material, count: int) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = count
+	var node := MultiMeshInstance3D.new()
+	node.name = label
+	node.multimesh = mm
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
 
 
 ## Team-coloured fort lights, drifting dust and a warm dust haze.

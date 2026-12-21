@@ -146,10 +146,28 @@ func test_presentation_builds_merged_meshes_without_collision() -> void:
 		if c is MeshInstance3D:
 			meshes.append(c)
 	assert_gt(meshes.size(), 0)
-	assert_lt(meshes.size(), 20, "geometry is merged into a handful of draw calls")
+	assert_lt(meshes.size(), 30, "geometry is merged into a handful of draw calls")
 	assert_not_null(p.get_node_or_null("Props"), "kit props are placed")
 	assert_gt(p.get_node("Props").get_child_count(), 20)
 	assert_eq(p.find_children("*", "CollisionObject3D", true, false).size(), 0)
 	assert_eq(p.find_children("*", "DirectionalLight3D", true, false).size(), 1)
 	assert_eq(p.find_children("*", "WorldEnvironment", true, false).size(), 1)
 	p.queue_free()
+
+
+func test_dressing_is_visual_only_and_sits_on_open_ground() -> void:
+	var boxes := CinderBasinLayout.terrain_boxes()
+	assert_gt(CinderBasinDressing.windows(boxes).size(), 100, "windows on the walls")
+	var trees := CinderBasinDressing.trees(boxes)
+	assert_gt(trees.size(), 40, "trees were placed")
+	for t: Array in trees:
+		var p: Vector3 = t[0]
+		for b: Array in boxes:
+			if b[0] == CinderBasinLayout.Kind.FLOOR or b[0] == CinderBasinLayout.Kind.BED:
+				continue
+			var c: Vector3 = b[1]
+			var s: Vector3 = b[2]
+			if b[3] == Vector3.ZERO and absf(p.x - c.x) < s.x * 0.5 + 1.0 and absf(p.z - c.z) < s.z * 0.5 + 1.0:
+				fail_test("tree inside collision at %s" % p)
+				return
+	assert_eq(CinderBasinDressing.trees(boxes), trees, "deterministic")
