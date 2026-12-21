@@ -4,7 +4,7 @@ extends RefCounted
 ## the dedicated server loads) and a presentation scene (meshes, lights,
 ## baked lightmap; clients only), PLAN §3.1.
 
-const DEFAULT := "station"
+const DEFAULT := "cinder_basin"  ## the Battle Royale map
 ## Maps offered in the menu, in order.
 const PLAYABLE := ["station", "spire", "foundry", "red_canyon", "cinder_basin"]
 const LIST := {
