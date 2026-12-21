@@ -20,17 +20,45 @@ subida, hay que volver a lanzar el workflow.
    dentro del ZIP). Deja los `.dll` y el `.pck` junto al `.exe`.
 2. Doble clic en `VANTAFRONT.exe`. Requiere Windows 10/11 de 64 bits y una GPU
    con Vulkan o Direct3D 12.
-3. Menú principal: elige modo y mapa (Station, Spire, Foundry, **RED CANYON**).
-   La tienda está en el icono del carrito.
-4. Windows SmartScreen puede avisar de "editor desconocido": el build no está
+3. Windows SmartScreen puede avisar de "editor desconocido": el build no está
    firmado. "Más información" y "Ejecutar de todos modos".
+
+### Una partida Battle Royale (modo por defecto, mapa CINDER BASIN)
+
+1. En el menú principal, pulsa **JUGAR**. Por defecto es Battle Royale en
+   CINDER BASIN con bots (11 en PC; el límite real del anfitrión es 16 en PC,
+   8 online y 4 en móvil).
+2. Cuenta atrás. Todos empiezan dentro del **helicóptero de transporte**. La
+   cámara lo sigue; con el ratón puedes orbitar.
+3. Cuando el helicóptero sobrevuela el campo de batalla, pulsa **ESPACIO**
+   (botón de salto en móvil) para saltar. Si no saltas, te suelta solo al salir
+   de la zona de salto.
+4. **Caída libre**: WASD dirige, **SHIFT** pica (más rápido, menos alcance).
+   **ESPACIO** abre el paracaídas (se abre solo cerca del suelo).
+   Planea hacia donde quieras aterrizar; el mapa (**M**) y la brújula ayudan.
+5. Aterriza, busca loot (E recoge), sobrevive. La **zona tóxica** se cierra;
+   fuera del círculo recibes daño.
+6. Si te eliminan, observas a los vivos. Al terminar: pantalla de resultados
+   con puesto, XP, y la siguiente partida arranca sola.
+
+### Controles (PC)
+WASD mover · ratón mirar · clic izquierdo disparar · clic derecho apuntar ·
+ESPACIO saltar / abrir paracaídas · SHIFT correr / picar · CTRL o C agacharse ·
+R recargar · Q cambiar arma · 1/2 armas · G granada · V o F cuerpo a cuerpo ·
+E interactuar · TAB marcador · M mapa grande.
+
+### Multijugador
+- Anfitrión desde el menú (HOST) y los demás con la IP (JOIN). Servidor
+  dedicado: `VANTAFRONT.exe --headless -- --server --map cinder_basin --mode br --bots 6`.
+- Probado: ver `docs/qa/QA_REPORT.md` (4 clientes de red + 2 bots, procesos
+  separados en loopback). **No** se ha probado con jugadores humanos remotos.
 
 ## Probar desde el código
 
 ```
 godot --path .                       # menú
 godot --headless -s addons/gut/gut_cmdln.gd -gconfig=.gutconfig.json -gexit   # tests
-godot --headless --path . -- --server --map red_canyon --mode ctf --no-discovery --smoke-test
+godot --headless --path . -- --server --map cinder_basin --mode br --no-discovery --smoke-test
 ```
 
 Necesita Godot 4.7.2 y `git lfs pull` antes de importar (si no, los modelos
