@@ -70,6 +70,7 @@ var _autopilot: WanderInput
 var _kill_feed: KillFeed
 var _scoreboard: MatchPanel
 var _results: MatchPanel
+var _br_results: BrResultsScreen
 var _death_label: Label
 var _loadout_bar: HBoxContainer  ## primary choice while respawning (PLAN §2.6)
 ## The scoreboard on the pause menu, right of its buttons.
@@ -1206,7 +1207,7 @@ func _update_match_ui(delta: float) -> void:
 		_death_label.visible = true
 	else:
 		_death_label.visible = false
-	var choosing := dead and not _results.visible
+	var choosing := dead and not _results.visible and not _br_results.visible
 	input.keep_cursor = choosing
 	if choosing != _loadout_bar.visible:
 		_loadout_bar.visible = choosing
@@ -1215,7 +1216,12 @@ func _update_match_ui(delta: float) -> void:
 			# Firing when we died: that button's release may land on the
 			# loadout bar, so don't carry the held trigger into the respawn.
 			input.release_mouse()
-	_banner.visible = not _results.visible
+	_banner.visible = not _results.visible and not _br_results.visible
+	if _br_results.visible:
+		if phase != MatchPhase.POST_MATCH:
+			_br_results.visible = false
+		else:
+			_br_results.set_countdown(ceili(_results_until - _time))
 	# Results until the next match starts; the scoreboard while held.
 	if _results.visible:
 		if phase != MatchPhase.POST_MATCH:
@@ -1227,7 +1233,7 @@ func _update_match_ui(delta: float) -> void:
 	# Co-op waves has teams but no team score race (its progress is on the HUD).
 	var team_scores := _team_scores() if GameMode.is_team_mode(_game_mode()) and _game_mode() != GameMode.WAVES \
 			else PackedInt32Array()
-	if Input.is_action_pressed("scoreboard") and not _results.visible and not _paused:
+	if Input.is_action_pressed("scoreboard") and not _results.visible and not _br_results.visible and not _paused:
 		_scoreboard.show_scoreboard(_roster(), local_id(), subtitle, team_scores)
 	else:
 		_scoreboard.visible = false
@@ -1397,14 +1403,18 @@ func _handle_event(e: Dictionary) -> void:
 				_death_cam = {"pos": e.position + Vector3(0.0, 1.6, 0.0), "killer": e.killer,
 						"until": _time + DEATH_CAM_SECONDS, "suicide": e.suicide}
 		"results":
-			_results.show_results(e, -1 if _pure_spectator() else me)
-			_results_applied = true
-			if not _pure_spectator() and e.get("mode", GameMode.FFA) == GameMode.BR:
+			var br_screen: bool = e.get("mode", GameMode.FFA) == GameMode.BR and not _pure_spectator()
+			if br_screen:
+				_br_results.show_results(e, me, BrResultsScreen.placement_of(e, me))
 				audio.play_ui("victory_sting" if e.winner == me else "defeat_sting")
+			else:
+				_results.show_results(e, -1 if _pure_spectator() else me)
+			_results_applied = true
 			_results.footer_extra = ""
 			if not _pure_spectator():  # watching earns nothing; an eliminated player still does
 				var gained := Profile.apply_results(e, me)
 				_results.show_xp(gained, Profile.data.xp())
+				_br_results.show_xp(gained, Profile.data.xp())
 			_results_until = _time + Balance.MODES.post_match_ticks / float(Sim.TICK_RATE)
 		"spawn":
 			if e.player == me:
@@ -1536,6 +1546,14 @@ func _build_ui() -> void:
 	layer.add_child(_scoreboard)
 	_results = MatchPanel.new()
 	layer.add_child(_results)
+	_br_results = BrResultsScreen.new()
+	_br_results.play_again.connect(func() -> void: _br_results.visible = false)
+	_br_results.main_menu.connect(_ask_leave)
+	_br_results.visibility_changed.connect(func() -> void:
+		input.keep_cursor = _br_results.visible
+		if not Platform.is_mobile() and not _paused:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _br_results.visible else Input.MOUSE_MODE_CAPTURED)
+	layer.add_child(_br_results)
 	touch.input = input
 	touch.hud_target = hud.touch_target
 	layer.add_child(touch)

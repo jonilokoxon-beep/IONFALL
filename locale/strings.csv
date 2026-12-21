@@ -423,3 +423,11 @@ MAP_TOGGLE_HINT,M: map
 BR_VICTORY,Winner winner - last one standing
 BR_ELIMINATED,Eliminated - #%d
 BR_PLACED,You placed %d of %d
+BR_VICTORY_BIG,VICTORY
+BR_DEFEAT_BIG,ELIMINATED
+BR_PLAY_AGAIN,Play next match
+BR_MAIN_MENU,Main menu
+BR_STAT_KILLS,Eliminations
+BR_STAT_DAMAGE,Damage dealt
+BR_STAT_ACCURACY,Accuracy
+BR_STAT_STREAK,Best streak
