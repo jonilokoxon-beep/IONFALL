@@ -33,7 +33,10 @@ static func step(p: SimPlayer, cmd: PlayerCommand, executed: int) -> void:
 		if jump_pressed:
 			s.move_state = Move.FALL
 			s.velocity.y = -3.0
-		p.global_position = s.position  # the server carries the player
+		# The server carries the player along the route at the velocity it sets;
+		# predicting the same drift keeps the client from snapping every snapshot.
+		s.position += s.velocity * Sim.TICK_DT
+		p.global_position = s.position
 		return
 	var dt := Sim.TICK_DT
 	var agl := height_above_ground(p)
