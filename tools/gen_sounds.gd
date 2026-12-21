@@ -57,6 +57,8 @@ func _init() -> void:
 	_save("melee_hit", _melee_hit())
 	_save("jump_pad", _jump_pad())
 	# Battle royale deployment (appended).
+	_save("victory_sting", _chime([523.25, 659.25, 783.99, 1046.5, 1318.51], 1.6))
+	_save("defeat_sting", _chime([392.0, 329.63, 261.63, 196.0], 1.6))
 	_save_loop("heli_loop", _heli_loop())
 	_save_loop("wind_loop", _wind_loop())
 	_save("chute_open", _chute_open())

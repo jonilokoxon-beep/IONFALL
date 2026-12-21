@@ -37,3 +37,5 @@ site/*.png -filter -diff -merge -text
 audio/generated/heli_loop.wav -filter -diff -merge
 audio/generated/wind_loop.wav -filter -diff -merge
 audio/generated/chute_open.wav -filter -diff -merge
+audio/generated/victory_sting.wav -filter -diff -merge
+audio/generated/defeat_sting.wav -filter -diff -merge

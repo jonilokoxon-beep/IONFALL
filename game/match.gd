@@ -1399,6 +1399,8 @@ func _handle_event(e: Dictionary) -> void:
 		"results":
 			_results.show_results(e, -1 if _pure_spectator() else me)
 			_results_applied = true
+			if not _pure_spectator() and e.get("mode", GameMode.FFA) == GameMode.BR:
+				audio.play_ui("victory_sting" if e.winner == me else "defeat_sting")
 			_results.footer_extra = ""
 			if not _pure_spectator():  # watching earns nothing; an eliminated player still does
 				var gained := Profile.apply_results(e, me)
