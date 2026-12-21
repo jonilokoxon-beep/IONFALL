@@ -47,6 +47,13 @@ const LIST := {
 		"gameplay": "res://maps/cinder_basin/gameplay.tscn",
 		"presentation": "res://maps/cinder_basin/presentation.tscn",
 		"exposure": 1.0,
+		## Minimap: play area (x, z, w, h) and named places (key, x, z).
+		"bounds": Rect2(-180, -140, 360, 280),
+		"landmarks": [
+			["POI_MERIDIAN", 0.0, 0.0], ["POI_DUSTWATER", 0.0, -86.0], ["POI_BASALT", 0.0, -113.0],
+			["POI_FORT_VANTA", -140.0, 0.0], ["POI_KESSLER", 145.0, 0.0], ["POI_RUSTPORT", 0.0, 118.0],
+			["POI_RIDGE_NE", 80.0, 78.0], ["POI_RIDGE_SW", -80.0, -78.0],
+		],
 	},
 	"test_arena": {
 		"name": "MAP_TEST_ARENA",
@@ -54,6 +61,15 @@ const LIST := {
 		"presentation": "res://maps/test_arena/presentation.tscn",
 	},
 }
+
+
+## The play area of a map's minimap (empty: derive it from the zone).
+static func bounds(id: String) -> Rect2:
+	return LIST.get(id, {}).get("bounds", Rect2())
+
+
+static func landmarks(id: String) -> Array:
+	return LIST.get(id, {}).get("landmarks", [])
 
 
 static func has(id: String) -> bool:

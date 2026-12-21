@@ -41,6 +41,7 @@ var _was_out := false  ## battle royale: eliminated last frame
 var _zone_view: ToxicZoneView  ## battle royale only
 var _deploy_view: DeployView  ## battle royale only: helicopter, canopy, wind, readout
 var _deploy_seen: bool = false
+var _br_map: BrMap
 var _zone_ground := 0.0
 var touch := TouchControls.new()
 
@@ -610,6 +611,9 @@ func _update_deploy(delta: float) -> void:
 		_deploy_seen = false
 	_deploy_view.set_tick_hint(tick)
 	_deploy_view.update(z.get("heli", {}), tick, state, view, input.look_yaw, input.look_pitch, delta)
+	if _br_map != null and not z.is_empty():
+		var at := me.state.position if me != null else Vector3.ZERO
+		_br_map.update_state(at, me.state.yaw if me != null else 0.0, z, tick)
 
 
 ## Contact shadows under everyone shown, and under us, when realtime shadows
@@ -1472,6 +1476,11 @@ func _build_ui() -> void:
 		pickups.set_rarity_glow(true)
 	hud = HUD_SCENE.instantiate()
 	layer.add_child(hud)
+	if _game_mode() == GameMode.BR:
+		_br_map = BrMap.new()
+		_br_map.bounds = Maps.bounds(config.map)
+		_br_map.landmarks = Maps.landmarks(config.map)
+		layer.add_child(_br_map)
 	hud.pause_requested.connect(_set_paused.bind(true))
 	_banner = _make_label(44, UiStyle.TEXT)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)

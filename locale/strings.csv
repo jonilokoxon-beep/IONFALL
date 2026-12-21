@@ -411,3 +411,12 @@ DEPLOY_WAIT_WINDOW,Approaching the drop zone... you are dropped automatically at
 DEPLOY_AIR,"Altitude %d m  -  descent %d km/h  -  speed %d km/h"
 DEPLOY_OPEN_CHUTE,SPRINT to dive  -  JUMP to open the canopy (it opens by itself near the ground)
 DEPLOY_GLIDING,Canopy open  -  steer to your landing spot
+POI_MERIDIAN,Meridian Row
+POI_DUSTWATER,Dustwater
+POI_BASALT,Basalt Mountain
+POI_FORT_VANTA,Fort Vanta
+POI_KESSLER,Kessler Works
+POI_RUSTPORT,Rustport
+POI_RIDGE_NE,East Ridge
+POI_RIDGE_SW,West Ridge
+MAP_TOGGLE_HINT,M: map
