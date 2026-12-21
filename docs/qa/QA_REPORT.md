@@ -25,6 +25,12 @@ a human player. Statements are limited to what was run.
 - Bots chose cliff tops / outside-the-map points as goals (path errors): goals are bounded by the spawn area and height.
 - Client rubber-banding during the ride: drift is predicted.
 - Mission/mode defaults changed to Battle Royale + CINDER BASIN.
+- BR visuals (toxic zone view, helicopter view, minimap, rarity glow) were never created in a real match because the UI was built before the session existed: now created lazily; covered by `test_br_deploy_scene` (real match scene).
+- Weapon viewmodel and an oversized canopy covered the first-person view while deploying: viewmodel hidden, canopy shrunk (checked in one software-rendered screenshot only).
+- BR results panel now shows placement (`test_br_results_panel`).
+- Disconnecting during the helicopter ride is covered by `test_disconnect_during_helicopter_ride_is_safe`.
+
+Automated suite at this point: 445 GUT tests.
 
 ## 3. Known problems and limits (not fixed)
 - Godot logs `"It's not expect to not find the most reachable polygons"` / `is_reachable == false` when a bot picks an unreachable goal (e.g. the roof of a two-storey building in Fort Vanta/Kessler). The two full-match tests tolerate it explicitly. The simulation is unaffected.
@@ -32,9 +38,9 @@ a human player. Statements are limited to what was run.
 - A path query from the city to the mountain top failed once in one test order; unexplained.
 - Nav bake for bots: 5–8 s per match start on this machine (stalls the server once). Not measured on Android.
 - Humans: **0** human players tested. Real network clients tested: **4** (scripted) + bots. 16/24/32/50 players were **not** tested; host caps are 16 (PC), 8 (online), 4 (phone).
-- Reconnection and late join were not exercised on the deployment path. Players who join after the helicopter left are eliminated by design.
+- Disconnect during the ride is tested (no crash, eliminated); reconnection and late join on the deployment path are not. Players who join after the helicopter left are eliminated by design.
 - The helicopter and parachute are procedural placeholder-quality geometry (no skeletal animation; riders are not drawn inside the helicopter; no skydiver animation beyond a belly-down tilt and a canopy).
 - Audio: heli/wind/canopy sounds are synthesised loops (never listened to by a person here). No lobby/victory/defeat music was added.
 - Visual quality of CINDER BASIN is box-based architecture with kit props; it is not final art.
-- Not done: Android touch layout during the ride (existing jump button is used), inventory/armour screens, ammo types, vehicles, season pass screen, backend/payments, performance numbers on Windows/Android, a real BR results screen (the generic results panel is used).
+- Not done: Android touch layout during the ride (existing jump button is used), inventory/armour screens, ammo types, vehicles, season pass screen, backend/payments, performance numbers on Windows/Android, a dedicated BR results screen (the generic panel shows the placement title and footer). HUD already shows weapon slots, ammo, shield, health and grenades; there is no separate inventory screen or armour item (the Shield Cell refills shield).
 - Builds: see CI artifacts; neither the Windows `.exe` nor the APK has been run.

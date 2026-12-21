@@ -173,3 +173,21 @@ func test_battle_royale_results_pay_placement_once() -> void:
 	ffa.mode = GameMode.FFA
 	ffa.result_id = "x-2"
 	assert_eq(ProfileData.fresh().apply_results(ffa, 10), base, "other modes get no placement bonus")
+
+
+func test_disconnect_during_helicopter_ride_is_safe() -> void:
+	server._set_phase(MatchPhase.COUNTDOWN, world.tick + 2)
+	_tick(4)
+	assert_not_null(server.br_deploy, "helicopter is flying")
+	var ids: Array = server.bots.keys()
+	server.remove_bot(ids[0])
+	_tick(30)
+	# a second one leaves after the first jumps
+	var s: PlayerSimState = world.players[ids[1]].state if world.players.has(ids[1]) else null
+	if s != null:
+		s.move_state = PlayerSimState.Move.FALL
+	server.remove_bot(ids[1])
+	_tick(60 * 70)  # long enough for the route to end
+	assert_null(server.br_deploy, "route finished without a crash")
+	assert_false(bool(server.br_roster.alive_ids.get(ids[0], false)))
+	assert_false(bool(server.br_roster.alive_ids.get(ids[1], false)))
