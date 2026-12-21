@@ -420,3 +420,6 @@ POI_RUSTPORT,Rustport
 POI_RIDGE_NE,East Ridge
 POI_RIDGE_SW,West Ridge
 MAP_TOGGLE_HINT,M: map
+BR_VICTORY,Winner winner - last one standing
+BR_ELIMINATED,Eliminated - #%d
+BR_PLACED,You placed %d of %d

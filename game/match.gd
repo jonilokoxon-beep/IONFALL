@@ -42,6 +42,7 @@ var _zone_view: ToxicZoneView  ## battle royale only
 var _deploy_view: DeployView  ## battle royale only: helicopter, canopy, wind, readout
 var _deploy_seen: bool = false
 var _br_map: BrMap
+var _ui_layer: CanvasLayer
 var _zone_ground := 0.0
 var touch := TouchControls.new()
 
@@ -597,7 +598,18 @@ func _process(delta: float) -> void:
 ## canopy and the altitude readout. Runs after the player view was placed.
 func _update_deploy(delta: float) -> void:
 	if _deploy_view == null:
-		return
+		if _game_mode() != GameMode.BR or _ui_layer == null:
+			return
+		# The session (and so the mode) exists only after the UI was built.
+		_zone_view = ToxicZoneView.new()
+		add_child(_zone_view)
+		_deploy_view = DeployView.new()
+		add_child(_deploy_view)
+		pickups.set_rarity_glow(true)
+		_br_map = BrMap.new()
+		_br_map.bounds = Maps.bounds(config.map)
+		_br_map.landmarks = Maps.landmarks(config.map)
+		_ui_layer.add_child(_br_map)
 	var me := _local_player()
 	var state: PlayerSimState = me.state if me != null and not spectating() else null
 	var tick := (float(server.world.tick) + Engine.get_physics_interpolation_fraction()) if server != null \
@@ -1468,19 +1480,9 @@ func _build_ui() -> void:
 	var nameplates := Nameplates.new()
 	nameplates.visuals = _visuals
 	layer.add_child(nameplates)  # under the HUD
-	if _game_mode() == GameMode.BR:
-		_zone_view = ToxicZoneView.new()
-		add_child(_zone_view)
-		_deploy_view = DeployView.new()
-		add_child(_deploy_view)
-		pickups.set_rarity_glow(true)
+	_ui_layer = layer
 	hud = HUD_SCENE.instantiate()
 	layer.add_child(hud)
-	if _game_mode() == GameMode.BR:
-		_br_map = BrMap.new()
-		_br_map.bounds = Maps.bounds(config.map)
-		_br_map.landmarks = Maps.landmarks(config.map)
-		layer.add_child(_br_map)
 	hud.pause_requested.connect(_set_paused.bind(true))
 	_banner = _make_label(44, UiStyle.TEXT)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
