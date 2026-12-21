@@ -113,9 +113,11 @@ func update(heli: Dictionary, tick: float, state: PlayerSimState, view: FirstPer
 		if _canopy.get_parent() != null:
 			_canopy.get_parent().remove_child(_canopy)
 		view.camera.add_child(_canopy)
-		_canopy.position = Vector3(0, 1.1, -3.2)
-		_canopy.rotation_degrees = Vector3(-18, 0, 0)
+		_canopy.position = Vector3(0, 1.9, -1.6)
+		_canopy.rotation_degrees = Vector3(-28, 0, 0)
+		_canopy.scale = Vector3(0.75, 0.75, 0.75)
 	_canopy.visible = gliding
+	view.set_viewmodel_visible(not (riding or air))
 	if s != null and _last_state != s.move_state:
 		if s.move_state == PlayerSimState.Move.GLIDE and _last_state == PlayerSimState.Move.FALL:
 			_chute_sfx.play()

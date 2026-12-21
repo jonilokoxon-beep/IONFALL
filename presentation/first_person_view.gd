@@ -232,6 +232,11 @@ func scope_overlay_visible() -> bool:
 	return _scope_overlay and scope_amount > 0.6
 
 
+## Hides the hands and weapon (helicopter ride, free fall, canopy).
+func set_viewmodel_visible(on: bool) -> void:
+	_viewmodel.visible = on
+
+
 func update_view(feet: Vector3, eye_height: float, yaw: float, pitch: float, s: PlayerSimState, weapon: WeaponData, delta: float) -> void:
 	feet_position = feet if s.alive else Vector3.INF
 	# After a long frame (a hitch, the app resuming) the springs below would
