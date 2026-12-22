@@ -263,6 +263,16 @@ func _build_dressing() -> void:
 	if poles.has(0):
 		_add_mesh("LampPoles", poles[0], _fort_material(), true)
 		_add_mesh("LampHeads", heads[0], _trim_material(Color(1.0, 0.78, 0.45)), false)
+	# Interior lights for the two big enclosed buildings (no shadows: cheap).
+	for l: Array in [[Vector3(-141, 7.5, -96), 24.0], [Vector3(-132, 7.5, -96), 24.0], [Vector3(-123, 7.5, -96), 24.0],
+			[Vector3(126, 2.8, -96), 14.0], [Vector3(138, 2.8, -96), 14.0]]:
+		var lamp := OmniLight3D.new()
+		lamp.position = l[0]
+		lamp.omni_range = l[1]
+		lamp.light_energy = 1.6
+		lamp.light_color = Color(1.0, 0.86, 0.66)
+		lamp.shadow_enabled = false
+		add_child(lamp)
 	# Burnt trees: trunk + two crowns, instanced.
 	var trees := CinderBasinDressing.trees(boxes)
 	if trees.is_empty():

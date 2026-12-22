@@ -29,6 +29,7 @@ func _forgive_nav_errors() -> void:
 
 
 func after_each() -> void:
+	await wait_physics_frames(10)  # the nav server logs path errors a few frames late
 	_forgive_nav_errors()
 
 

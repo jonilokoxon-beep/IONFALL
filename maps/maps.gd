@@ -52,7 +52,7 @@ const LIST := {
 		"landmarks": [
 			["POI_MERIDIAN", 0.0, 0.0], ["POI_DUSTWATER", 0.0, -86.0], ["POI_BASALT", 0.0, -113.0],
 			["POI_FORT_VANTA", -140.0, 0.0], ["POI_KESSLER", 145.0, 0.0], ["POI_RUSTPORT", 0.0, 118.0],
-			["POI_RIDGE_NE", 80.0, 78.0], ["POI_RIDGE_SW", -80.0, -78.0],
+			["POI_HANGAR", -132.0, -96.0], ["POI_BUNKER", 132.0, -96.0], ["POI_RIDGE_NE", 80.0, 78.0], ["POI_RIDGE_SW", -80.0, -78.0],
 		],
 	},
 	"test_arena": {

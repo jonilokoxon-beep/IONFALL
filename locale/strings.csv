@@ -437,3 +437,5 @@ INV_GRENADES,Grenades: %d
 INV_SHIELD,Shield: %d / %d
 INV_HEALTH,Health: %d / %d
 INV_BAG,BAG
+POI_HANGAR,Hangar Nine
+POI_BUNKER,Command Bunker

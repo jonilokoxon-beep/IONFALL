@@ -25,3 +25,10 @@ sniper ridges. Two-storey buildings have interior ramps; one-storey ones have ro
   in isolation and from a start on the ramp); cause not found. The test starts from
   the ramp foot, so that case is not covered.
 - Thumbnail is an SVG, not a rendered image.
+
+
+## Added later: Hangar Nine and Command Bunker
+
+- **Hangar Nine** (north-west back lot, about -132, -96): 36 x 22 m metal hangar, 9 m to the roof, four doors including a 6 m vehicle door. A loop of catwalks 4.5 m up: ramp at the west end of the north walk, a bridge across the hangar, the south walk with its ramp at the east end. Containers and crates on the floor.
+- **Command Bunker** (north-east back lot, about 132, -96): 26 x 18 m bunker with 1.2 m walls, two rooms and an inner door, entrances west and south, a roof deck at 3.9 m reached by an outside ramp from the north with parapet cover.
+- Both are collision geometry from `CinderBasinLayout`, so bots navigate them (`test_new_pois_are_enterable_and_climbable`), and have interior lights in the presentation. Landmarks POI_HANGAR / POI_BUNKER are on the expanded map.

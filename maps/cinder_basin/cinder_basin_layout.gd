@@ -202,6 +202,8 @@ static func terrain_boxes() -> Array:
 	_city(out)
 	_village(out)
 	_fort(out)
+	_hangar_nine(out)
+	_command_bunker(out)
 	_works(out)
 	_harbor(out)
 	_outcrops(out)
@@ -384,6 +386,78 @@ static func _works(out: Array) -> void:
 	for sz in [-1.0, 1.0]:
 		out.append(_span(Kind.COVER, 100.0, 104.0, sz * 9.0 - 0.6, sz * 9.0 + 0.6, 0.0, 1.2))
 		out.append(_span(Kind.COVER, 120.0, 124.0, sz * 7.0 - 0.6, sz * 7.0 + 0.6, 0.0, 1.2))
+
+
+## Hangar Nine (north-west back lot): a 36 x 22 m industrial hangar, 9 m to the
+## roof. Cargo containers on the floor, and a loop of catwalks 4.5 m up:
+## ramp up at the west end of the north walk, across the bridge, down the east
+## end of the south walk. Three doors plus a wide vehicle door on the south.
+static func _hangar_nine(out: Array) -> void:
+	var x0 := -150.0
+	var x1 := -114.0
+	var z0 := -107.0
+	var z1 := -85.0
+	var h := 9.0
+	var deck := 4.5
+	_wall(out, Kind.METAL, true, x0, x1, z0 + WALL_T * 0.5, h, WALL_T, [-132.0])
+	_wall(out, Kind.METAL, true, x0, x1, z1 - WALL_T * 0.5, h, WALL_T, [-141.0, -123.0], 6.0, 5.0)
+	_wall(out, Kind.METAL, false, z0, z1, x0 + WALL_T * 0.5, h, WALL_T, [-96.0])
+	_wall(out, Kind.METAL, false, z0, z1, x1 - WALL_T * 0.5, h, WALL_T, [-96.0], 4.0, 3.5)
+	out.append(_span(Kind.ROOF, x0, x1, z0, z1, h - 0.3, h))
+	var run := ramp_run(deck)
+	var strip := 4.0
+	# North walk: ramp at the west end, walk from there to the east end.
+	out.append(ramp(Vector3(x0 + WALL_T, 0, z0 + WALL_T + 2.5), Vector3(1, 0, 0), deck, 3.0))
+	out.append(_span(Kind.METAL, x0 + WALL_T + run, x1 - WALL_T, z0 + WALL_T, z0 + WALL_T + strip, deck - 0.3, deck))
+	# South walk: mirror image, ramp at the east end.
+	out.append(ramp(Vector3(x1 - WALL_T, 0, z1 - WALL_T - 2.5), Vector3(-1, 0, 0), deck, 3.0))
+	out.append(_span(Kind.METAL, x0 + WALL_T, x1 - WALL_T - run, z1 - WALL_T - strip, z1 - WALL_T, deck - 0.3, deck))
+	# The bridge between the walks, mid-hangar.
+	out.append(_span(Kind.METAL, -134.0, -130.0, z0 + WALL_T + strip, z1 - WALL_T - strip, deck - 0.3, deck))
+	# Rails (waist-high cover) on the open edges of the walks and the bridge.
+	out.append(_span(Kind.COVER, x0 + WALL_T + run, -135.0, z0 + WALL_T + strip - 0.2, z0 + WALL_T + strip, deck, deck + 1.0))
+	out.append(_span(Kind.COVER, -129.0, x1 - WALL_T, z0 + WALL_T + strip - 0.2, z0 + WALL_T + strip, deck, deck + 1.0))
+	out.append(_span(Kind.COVER, x0 + WALL_T, -135.0, z1 - WALL_T - strip, z1 - WALL_T - strip + 0.2, deck, deck + 1.0))
+	out.append(_span(Kind.COVER, -129.0, x1 - WALL_T - run, z1 - WALL_T - strip, z1 - WALL_T - strip + 0.2, deck, deck + 1.0))
+	# Cargo containers and crate stacks on the floor.
+	out.append(_box(Kind.METAL, Vector3(-143.0, 1.3, -96.0), Vector3(2.6, 2.6, 8.0)))
+	out.append(_box(Kind.METAL, Vector3(-121.0, 1.3, -100.0), Vector3(8.0, 2.6, 2.6)))
+	out.append(_box(Kind.METAL, Vector3(-121.0, 3.9, -100.0), Vector3(8.0, 2.6, 2.6)))
+	out.append(_box(Kind.COVER, Vector3(-132.0, 0.6, -92.0), Vector3(3.0, 1.2, 1.2)))
+	out.append(_box(Kind.COVER, Vector3(-126.0, 0.6, -90.0), Vector3(1.4, 1.2, 3.0)))
+	# Loading apron in front of the vehicle door.
+	out.append(_span(Kind.COVER, -146.0, -139.0, -80.0, -79.4, 0.0, 1.3))
+	out.append(_span(Kind.COVER, -126.0, -119.0, -80.0, -79.4, 0.0, 1.3))
+
+
+## Command Bunker (north-east back lot): a 26 x 18 m reinforced bunker with
+## 1.2 m walls, two rooms joined by an inner door, entrances west and south,
+## and a roof deck (4 m up) reached by an outside ramp from the north, ringed
+## by parapet cover on the other three sides. Sandbags guard the doors.
+static func _command_bunker(out: Array) -> void:
+	var x0 := 119.0
+	var x1 := 145.0
+	var z0 := -105.0
+	var z1 := -87.0
+	var h := 3.9
+	var t := 1.2
+	_wall(out, Kind.CONCRETE, true, x0, x1, z0 + t * 0.5, h, t, [])
+	_wall(out, Kind.CONCRETE, true, x0, x1, z1 - t * 0.5, h, t, [134.0])
+	_wall(out, Kind.CONCRETE, false, z0, z1, x0 + t * 0.5, h, t, [-96.0])
+	_wall(out, Kind.CONCRETE, false, z0, z1, x1 - t * 0.5, h, t, [])
+	# Inner dividing wall with a door.
+	_wall(out, Kind.CONCRETE, false, z0 + t, z1 - t, 132.0, h, 0.6, [-96.0])
+	out.append(_span(Kind.ROOF, x0, x1, z0, z1, h - 0.4, h))
+	# Roof ramp from the north; parapet cover on the west, east and south edges.
+	out.append(ramp(Vector3(137.0, 0, z0 - ramp_run(h)), Vector3(0, 0, 1), h, 3.0))
+	out.append(_span(Kind.COVER, x0, x0 + 0.4, z0, z1, h, h + 0.9))
+	out.append(_span(Kind.COVER, x1 - 0.4, x1, z0, z1, h, h + 0.9))
+	out.append(_span(Kind.COVER, x0, x1, z1 - 0.4, z1, h, h + 0.9))
+	# A command table and lockers inside; sandbags outside each door.
+	out.append(_box(Kind.COVER, Vector3(125.0, 0.5, -96.0), Vector3(3.0, 1.0, 1.4)))
+	out.append(_box(Kind.COVER, Vector3(139.0, 0.5, -93.0), Vector3(1.4, 1.0, 3.0)))
+	out.append(_span(Kind.COVER, 134.0 - 3.0, 134.0 + 3.0, z1 + 3.0, z1 + 3.6, 0.0, 1.2))
+	out.append(_span(Kind.COVER, x0 - 3.6, x0 - 3.0, -96.0 - 3.0, -96.0 + 3.0, 0.0, 1.2))
 
 
 ## Rustport: warehouses and container stacks south of the river.

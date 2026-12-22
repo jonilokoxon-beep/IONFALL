@@ -171,3 +171,18 @@ func test_dressing_is_visual_only_and_sits_on_open_ground() -> void:
 				fail_test("tree inside collision at %s" % p)
 				return
 	assert_eq(CinderBasinDressing.trees(boxes), trees, "deterministic")
+
+
+func test_new_pois_are_enterable_and_climbable() -> void:
+	# Hangar Nine: floor inside, both catwalks and the bridge; Command Bunker:
+	# both rooms and the roof deck.
+	var from := Vector3(-100, 0.1, -60)
+	var targets: Array[Vector3] = [
+		Vector3(-132, 0.1, -92), Vector3(-125, 4.5, -103), Vector3(-140, 4.5, -89), Vector3(-132, 4.5, -96),
+		Vector3(125, 0.1, -92), Vector3(139, 0.1, -92), Vector3(132, 3.9, -96),
+	]
+	for target in targets:
+		var path := nav.path(from, target)
+		assert_false(path.is_empty(), "path to %s" % target)
+		if not path.is_empty():
+			assert_lt(path[-1][0].distance_to(target), 2.0, "arrives at %s" % target)
