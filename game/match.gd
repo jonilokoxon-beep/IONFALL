@@ -71,6 +71,7 @@ var _kill_feed: KillFeed
 var _scoreboard: MatchPanel
 var _results: MatchPanel
 var _br_results: BrResultsScreen
+var _inventory: InventoryPanel
 var _death_label: Label
 var _loadout_bar: HBoxContainer  ## primary choice while respawning (PLAN §2.6)
 ## The scoreboard on the pause menu, right of its buttons.
@@ -726,6 +727,7 @@ func _render_host(delta: float) -> void:
 		flag_visuals.sync(world.flags, _flag_bases, _flag_carrier_at)
 	_update_pickup_prompt(s, world.items)
 	hud.update_state(s, me.current_weapon(), world.scores.get(me.net_id, 0), s.respawn_tick - world.tick)
+	_inventory.update_state(s)
 
 
 ## Spectator mode: the watched player's own view (camera, weapon, HUD), with
@@ -945,6 +947,7 @@ func _render_client(delta: float) -> void:
 	shown.health = server_state.health
 	shown.alive = server_state.alive
 	shown.spawn_protection_ticks = server_state.spawn_protection_ticks
+	_inventory.update_state(shown)
 	hud.update_state(shown, me.current_weapon(), client.score_of(client.local_id),
 			ceili(server_state.respawn_tick - client.clock.server_time()))
 
@@ -1554,6 +1557,22 @@ func _build_ui() -> void:
 		if not Platform.is_mobile() and not _paused:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _br_results.visible else Input.MOUSE_MODE_CAPTURED)
 	layer.add_child(_br_results)
+	_inventory = InventoryPanel.new()
+	_inventory.slot_chosen.connect(func(slot: int) -> void: input.select_slot(slot))
+	_inventory.visibility_changed.connect(func() -> void:
+		input.keep_cursor = _inventory.visible
+		if not Platform.is_mobile() and not _paused:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _inventory.visible else Input.MOUSE_MODE_CAPTURED)
+	layer.add_child(_inventory)
+	if Platform.is_mobile():
+		var bag := Button.new()
+		bag.text = tr("INV_BAG")
+		bag.focus_mode = Control.FOCUS_NONE
+		bag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		bag.position += Vector2(-250, 90)
+		bag.custom_minimum_size = Vector2(110, 56)
+		bag.pressed.connect(_inventory.toggle)
+		layer.add_child(bag)
 	touch.input = input
 	touch.hud_target = hud.touch_target
 	layer.add_child(touch)

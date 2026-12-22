@@ -431,3 +431,9 @@ BR_STAT_KILLS,Eliminations
 BR_STAT_DAMAGE,Damage dealt
 BR_STAT_ACCURACY,Accuracy
 BR_STAT_STREAK,Best streak
+INV_TITLE,INVENTORY
+INV_HINT,"Click a weapon to equip it. Shield Cells and Medkits are used when picked up."
+INV_GRENADES,Grenades: %d
+INV_SHIELD,Shield: %d / %d
+INV_HEALTH,Health: %d / %d
+INV_BAG,BAG
