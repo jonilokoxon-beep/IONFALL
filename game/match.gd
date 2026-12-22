@@ -438,6 +438,7 @@ func _ensure_arms() -> void:
 	_arms_ready = true
 	_arms_color = color
 	view.set_character(CharacterRig.selectable_style(character), color)
+	view.set_weapon_camo(CosmeticInventory.equipped_id(Profile.data, "weapon"))
 
 
 func _game_mode() -> int:

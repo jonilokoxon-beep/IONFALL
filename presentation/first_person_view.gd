@@ -84,6 +84,9 @@ var _scope_zoom: float = 1.0
 var _scope_overlay: bool = false
 
 
+var _camo := ""
+
+
 func _ready() -> void:
 	_base_fov = float(Settings.get_value("video", "fov"))
 	camera.fov = _base_fov
@@ -198,6 +201,13 @@ func kick(strength: float = 1.0) -> void:
 			* (0.55 if Settings.get_value("accessibility", "reduce_flashes") == true else 1.0)
 
 
+## Equipped weapon camo (cosmetic id, "" for none) on every weapon model.
+func set_weapon_camo(id: String) -> void:
+	_camo = id
+	for m: Node3D in _models.values():
+		CosmeticLook.apply_camo(m, id)
+
+
 func _show_weapon(id: StringName) -> void:
 	if id == _current_id:
 		return
@@ -209,6 +219,7 @@ func _show_weapon(id: StringName) -> void:
 		if m == null:
 			return
 		m.scale = Vector3.ONE * WEAPON_SCALE * VIEW_DEPTH
+		CosmeticLook.apply_camo(m, _camo)
 		_viewmodel.add_child(m)
 		_models[id] = m
 	var model: Node3D = _models[id]
