@@ -31,3 +31,11 @@
 docs/media/*.jpg -filter -diff -merge -text
 # Landing page assets: plain git so the Pages build needs no LFS
 site/*.png -filter -diff -merge -text
+
+# Small generated deployment sounds are stored as plain git objects (their
+# LFS upload is blocked in the build environment).
+audio/generated/heli_loop.wav -filter -diff -merge
+audio/generated/wind_loop.wav -filter -diff -merge
+audio/generated/chute_open.wav -filter -diff -merge
+audio/generated/victory_sting.wav -filter -diff -merge
+audio/generated/defeat_sting.wav -filter -diff -merge

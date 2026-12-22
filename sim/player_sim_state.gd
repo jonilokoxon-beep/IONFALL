@@ -4,7 +4,8 @@ extends RefCounted
 ## Restoring this state and re-running the same commands must reproduce the
 ## same results bit for bit on the same build.
 
-enum Move { GROUND, AIR, SLIDE, MANTLE, DEAD }
+## TRANSPORT: carried by the battle royale helicopter; FALL: free fall; GLIDE: canopy open.
+enum Move { GROUND, AIR, SLIDE, MANTLE, DEAD, TRANSPORT, FALL, GLIDE }
 enum Stance { STAND, CROUCH, SLIDE }
 
 # Movement
@@ -60,6 +61,10 @@ var recoil_hold: int = 0
 var last_presses := PackedByteArray([0, 0, 0, 0, 0, 0, 0])
 var pending_presses := PackedByteArray([0, 0, 0, 0, 0, 0, 0])
 var input_anomalies: int = 0
+
+
+func is_deploying() -> bool:
+	return move_state == Move.TRANSPORT or move_state == Move.FALL or move_state == Move.GLIDE
 
 
 func is_on_floor() -> bool:

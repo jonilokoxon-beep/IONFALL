@@ -11,7 +11,10 @@ static var style: String = "sentinel"
 ## AUTO_COLORS by player id. Sent as an index in the handshake and roster.
 const PALETTE := [Color(0, 0, 0, 0), Color(0.31, 0.89, 1.0), Color(1.0, 0.55, 0.2), Color(0.36, 0.95, 0.5),
 		Color(0.62, 0.45, 1.0), Color(1.0, 0.3, 0.35), Color(1.0, 0.85, 0.25), Color(1.0, 0.45, 0.8),
-		Color(0.92, 0.95, 1.0), Color(0.2, 0.95, 0.8), Color(0.55, 0.6, 0.7), Color(1.0, 0.36, 0.1)]
+		Color(0.92, 0.95, 1.0), Color(0.2, 0.95, 0.8), Color(0.55, 0.6, 0.7), Color(1.0, 0.36, 0.1),
+		# 12+: cosmetic skins (soldier/armor), unlocked by owning the item (Unlocks.COSMETIC_COLORS)
+		Color(1.0, 0.82, 0.3), Color(0.85, 0.62, 0.35), Color(0.18, 0.24, 0.3),
+		Color(0.78, 0.1, 0.16), Color(0.1, 0.1, 0.12), Color(1.0, 0.72, 0.38)]
 const AUTO_COLORS := [Color(0.55, 0.45, 1.0), Color(0.3, 0.85, 0.5), Color(0.95, 0.4, 0.6), Color(0.9, 0.85, 0.3)]
 const BOT_COLOR := Color(0.95, 0.5, 0.2)
 
@@ -41,6 +44,7 @@ var shield: float = 0.0  ## at the latest update
 var _shell: MeshInstance3D
 var _shell_mat: ShaderMaterial
 var _shell_t: float = 0.0
+var _canopy: MeshInstance3D  ## open while gliding (built on first use)
 var _near := true
 var _detail := Vector2i(1, 1)  ## [ik, anim_every] last sent to the rig
 var _phase := 0
@@ -95,7 +99,8 @@ func setup(display_name: String, is_bot: bool, p_color: Color, variant: int = 0,
 func update_from(prev: PlayerSimState, cur: PlayerSimState, alpha: float, time: float) -> void:
 	var delta := clampf(time - _last_time, 0.0, 0.1) if _last_time >= 0.0 else 0.0
 	_last_time = time
-	visible = cur.alive
+	# Riders of the helicopter are inside it: not drawn as bodies.
+	visible = cur.alive and cur.move_state != PlayerSimState.Move.TRANSPORT
 	shield = cur.shield
 	if _shell_t > 0.0:
 		_shell_t = maxf(_shell_t - delta, 0.0)
@@ -115,11 +120,27 @@ func update_from(prev: PlayerSimState, cur: PlayerSimState, alpha: float, time: 
 	if held != null:
 		rig.set_weapon(held.id)
 	rig.animate(cur, delta, _height)
+	_pose_deploy(cur, delta)
 	set_bar(cur.shield, cur.health)
 	var shimmer := 0.0
 	if cur.spawn_protection_ticks > 0:
 		shimmer = 0.6 + 0.6 * sin(time * 18.0)
 	rig.set_glow(shimmer)
+
+
+## Sky-diving: belly-down in free fall, upright under an open canopy.
+func _pose_deploy(cur: PlayerSimState, delta: float) -> void:
+	var fall := cur.move_state == PlayerSimState.Move.FALL
+	var glide := cur.move_state == PlayerSimState.Move.GLIDE
+	var k := minf(1.0, delta * 6.0)
+	rig.rotation.x = lerpf(rig.rotation.x, -1.35 if fall else (-0.12 if glide else 0.0), k)
+	rig.position = rig.position.lerp(Vector3(0.0, 0.9, 0.9) if fall else Vector3.ZERO, k)
+	if glide and _canopy == null:
+		_canopy = DeployView._make_canopy(color)
+		_canopy.position = Vector3(0.0, 3.3, 0.0)
+		add_child(_canopy)
+	if _canopy != null:
+		_canopy.visible = glide
 
 
 ## Picks the rig's animation detail from where the camera sees it.

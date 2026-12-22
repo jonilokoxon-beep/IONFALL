@@ -18,17 +18,17 @@ const BOX_KINDS := [Kind.SLAB, Kind.WALL, Kind.COVER, Kind.TRIM_CYAN, Kind.TRIM_
 const MAPS := {
 	"spire": {
 		"layout": preload("res://maps/spire/spire_layout.gd"), "dir": "res://maps/spire/", "root": "SpirePresentation",
-		"grade": {"shadows": Color(0.02, 0.0, 0.06), "highlights": Color(-0.01, 0.025, 0.04), "contrast": 0.2},
-		"ambient": Color(0.32, 0.37, 0.48), "ambient_energy": 0.9, "fog": Color(0.25, 0.33, 0.46), "fog_density": 0.004,
-		"sun_rotation": Vector3(-48.0, -30.0, 0.0), "sun_color": Color(1.0, 0.95, 0.88), "sun_energy": 1.3,
-		"lightmap_color": Color(0.34, 0.38, 0.5), "lightmap_energy": 1.1, "glow": Color(0.4, 0.92, 1.0),
+		"grade": {"shadows": Color(0.008, 0.018, 0.035), "highlights": Color(0.025, 0.045, 0.06), "contrast": 0.22},
+		"ambient": Color(0.24, 0.31, 0.39), "ambient_energy": 0.82, "fog": Color(0.20, 0.29, 0.38), "fog_density": 0.0035,
+		"sun_rotation": Vector3(-48.0, -30.0, 0.0), "sun_color": Color(0.82, 0.9, 1.0), "sun_energy": 1.25,
+		"lightmap_color": Color(0.28, 0.34, 0.42), "lightmap_energy": 1.0, "glow": Color(0.62, 0.82, 1.0),
 	},
 	"foundry": {
 		"layout": preload("res://maps/foundry/foundry_layout.gd"), "dir": "res://maps/foundry/", "root": "FoundryPresentation",
-		"grade": {"shadows": Color(0.02, 0.0, 0.03), "highlights": Color(0.03, 0.01, -0.02), "contrast": 0.18},
-		"ambient": Color(0.4, 0.38, 0.4), "ambient_energy": 1.0, "fog": Color(0.45, 0.3, 0.24), "fog_density": 0.005,
-		"sun_rotation": Vector3(-38.0, 60.0, 0.0), "sun_color": Color(1.0, 0.84, 0.68), "sun_energy": 1.45,
-		"lightmap_color": Color(0.44, 0.4, 0.42), "lightmap_energy": 1.15, "glow": Color(1.0, 0.42, 0.1),
+		"grade": {"shadows": Color(0.025, 0.008, 0.002), "highlights": Color(0.055, 0.018, -0.025), "contrast": 0.22},
+		"ambient": Color(0.42, 0.30, 0.23), "ambient_energy": 0.9, "fog": Color(0.48, 0.24, 0.13), "fog_density": 0.004,
+		"sun_rotation": Vector3(-38.0, 60.0, 0.0), "sun_color": Color(1.0, 0.76, 0.58), "sun_energy": 1.35,
+		"lightmap_color": Color(0.42, 0.31, 0.25), "lightmap_energy": 1.0, "glow": Color(1.0, 0.34, 0.09),
 		"sky": {"space_color": Color(0.03, 0.012, 0.012), "nebula_color": Color(0.32, 0.1, 0.06),
 				"planet_color": Color(0.5, 0.18, 0.08), "rim_color": Color(1.0, 0.55, 0.25)},
 	},
@@ -160,7 +160,7 @@ func _box_material(kind: int) -> StandardMaterial3D:
 		Kind.SLAB: return _panels(Color(0.2, 0.22, 0.26), 0.5, 0.6, 0.4)
 		Kind.WALL: return _panels(Color(0.18, 0.2, 0.24), 0.5, 0.6, 0.4)
 		Kind.COVER: return _panels(Color(0.3, 0.34, 0.4), 1.0, 0.55, 0.3)
-		Kind.TRIM_CYAN: return _emissive(Color(0.35, 0.9, 1.0), 2.6)
+		Kind.TRIM_CYAN: return _emissive(Color(1.0, 0.34, 0.1), 2.8) if _map.root == "FoundryPresentation" else _emissive(Color(0.58, 0.82, 1.0), 2.2) if _map.root == "SpirePresentation" else _emissive(Color(0.35, 0.9, 1.0), 2.6)
 		Kind.TRIM_ORANGE: return _emissive(Color(1.0, 0.6, 0.25), 3.0)
 		Kind.SPIRE_GLOW: return _emissive(_map.glow, 6.0)
 	return StandardMaterial3D.new()
@@ -233,9 +233,16 @@ func _add_lights(root: Node3D) -> void:
 		var omni := OmniLight3D.new()
 		omni.name = "Accent%d" % i
 		omni.position = l[0]
-		omni.light_color = l[1]
-		omni.light_energy = l[2]
+		var map_id := str(_map.root)
+		var source_color: Color = l[1]
+		if source_color.b > source_color.r:
+			if map_id == "FoundryPresentation":
+				source_color = Color(1.0, 0.32, 0.1)
+			elif map_id == "SpirePresentation":
+				source_color = Color(0.58, 0.82, 1.0)
+		omni.light_color = source_color
+		omni.light_energy = l[2] * (0.7 if map_id == "FoundryPresentation" else 0.85 if map_id == "SpirePresentation" else 1.0)
 		omni.omni_range = l[3]
-		omni.light_bake_mode = Light3D.BAKE_STATIC
+		omni.light_bake_mode = Light3D.BAKE_DYNAMIC if map_id in ["FoundryPresentation", "SpirePresentation"] else Light3D.BAKE_STATIC
 		root.add_child(omni)
 		i += 1

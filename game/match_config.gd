@@ -82,7 +82,7 @@ static func friendly_fire_applies(game_mode: int) -> bool:
 
 static func profile_bots() -> int:
 	var v: Variant = Settings.get_value("profile", "bots")
-	return v if v is int else 3
+	return v if v is int else 11
 
 
 func max_combatants() -> int:
@@ -104,7 +104,7 @@ static func make(p_mode: int, p_name: String, p_bots: int = 0, p_address: String
 	c.color = profile_color()
 	c.primary = profile_primary()
 	var mode: Variant = Settings.get_value("profile", "mode")
-	c.game_mode = GameMode.from_id(Platform.get_user_arg("--mode", mode if mode is String else "ffa"))
+	c.game_mode = GameMode.from_id(Platform.get_user_arg("--mode", mode if mode is String else "br"))
 	c.friendly_fire = Settings.get_value("profile", "friendly_fire") == true
 	var minutes: Variant = Settings.get_value("profile", "minutes")
 	c.minutes = minutes if minutes is int and LobbySession.DURATIONS.has(minutes) else LobbySession.DEFAULT_MINUTES
@@ -150,7 +150,7 @@ static func profile_character() -> int:
 static func profile_color() -> int:
 	var v: Variant = Settings.get_value("profile", "color")
 	var i := clampi(v if v is int else 0, 0, PlayerVisual.PALETTE.size() - 1)
-	return i if Unlocks.color_level(i) <= Unlocks.level() else 0
+	return i if Unlocks.color_available(i) else 0
 
 
 ## The chosen primary weapon (Loadouts.PRIMARIES index).

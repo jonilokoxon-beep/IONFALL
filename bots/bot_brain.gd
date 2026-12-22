@@ -64,6 +64,13 @@ var _traversal_jumps: int = 0
 var _destination := Vector3.INF  ## explicit roam target (objectives, pickups)
 ## Co-op waves: hunt the nearest human instead of roaming.
 var hunt: bool = false
+## Battle royale: the helicopter while it flies (set by the server), and the
+## spot this bot wants to land on.
+var deployment: BattleRoyaleDeployment
+var _land_at := Vector3.INF
+var _best_dist: float = INF
+## Metres a bot expects to cover from the jump to the ground (fall + canopy).
+const GLIDE_REACH := 150.0
 
 
 ## Roam towards `pos` instead of random points (until reached).
@@ -119,10 +126,13 @@ func command_for(tick: int, p: SimPlayer) -> PlayerCommand:
 		goal = Goal.ROAM
 		target_id = 0
 		_visible = false
+		_land_at = Vector3.INF
 		_progress_pos = s.position
 		_progress_tick = tick
 	var c := PlayerCommand.new()
 	c.tick = tick
+	if s.alive and s.is_deploying():
+		return _deploy_command(tick, p, c)
 	if not s.alive or _nav == null or not _nav.ready_for_queries:
 		c.set_look(_yaw, _pitch)
 		c.presses = _presses.duplicate()
@@ -189,6 +199,45 @@ func command_for(tick: int, p: SimPlayer) -> PlayerCommand:
 	c.set_move(_local(move))
 	c.held = held
 	c.weapon_slot = _slot if _slot != s.weapon_slot else -1
+	c.presses = _presses.duplicate()
+	return c
+
+
+# --- Deployment (battle royale) ---
+
+## In the helicopter: pick a landing spot and jump when the route passes
+## within reach of it (or on its closest approach). In the air: steer to it,
+## dive while far, open the canopy low, then walk on once landed.
+func _deploy_command(tick: int, p: SimPlayer, c: PlayerCommand) -> PlayerCommand:
+	var s := p.state
+	if _land_at == Vector3.INF:
+		_land_at = _nav.random_point() if _nav != null and _nav.ready_for_queries else s.position
+		_best_dist = INF
+	var to := _land_at - s.position
+	to.y = 0.0
+	var held := 0
+	var move := Vector3.ZERO
+	if s.move_state == PlayerSimState.Move.TRANSPORT:
+		if deployment != null and deployment.in_window(tick):
+			var d := Vector2(s.position.x - _land_at.x, s.position.z - _land_at.z).length()
+			var receding := d > _best_dist + 3.0
+			_best_dist = minf(_best_dist, d)
+			if d <= GLIDE_REACH * 0.7 or receding:
+				_press(Action.JUMP)
+	else:
+		move = to.normalized() if to.length() > 3.0 else Vector3.ZERO
+		if s.move_state == PlayerSimState.Move.FALL:
+			if to.length() > 70.0:
+				held |= Held.SPRINT
+			if Deploy.height_above_ground(p) < 140.0:
+				_press(Action.JUMP)
+	if move.length_squared() > 0.01:
+		var want := atan2(-move.x, -move.z)
+		_yaw = wrapf(_yaw + clampf(wrapf(want - _yaw, -PI, PI), -0.12, 0.12), -PI, PI)
+	c.set_look(_yaw, 0.0)
+	c.set_move(_local(move))
+	c.held = held
+	c.weapon_slot = -1
 	c.presses = _presses.duplicate()
 	return c
 

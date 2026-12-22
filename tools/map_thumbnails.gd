@@ -19,6 +19,8 @@ func _ready() -> void:
 		var box := AABB()
 		var first := true
 		for m in map.find_children("*", "MeshInstance3D", true, false):
+			if m.name in [&"FarGround", &"DistantMesas"]:
+				continue  # RED CANYON's backdrop, far outside the playable area
 			var b := (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
 			box = b if first else box.merge(b)
 			first = false

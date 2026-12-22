@@ -244,10 +244,12 @@ func _refresh() -> void:
 	var level := Unlocks.level()
 	for i in _swatches.size():
 		_style_swatch(_swatches[i], i)
-		var locked := Unlocks.color_level(i) > level
+		var locked := not Unlocks.color_available(i)
 		_swatches[i].disabled = locked
 		if i > 0:
-			_swatches[i].text = (tr("CUSTOMIZE_LOCKED") % Unlocks.color_level(i)) if locked else ""
+			var lock_text := tr("CUSTOMIZE_LOCKED_SKIN") if Unlocks.COSMETIC_COLORS.has(i) else tr("CUSTOMIZE_LOCKED") % Unlocks.color_level(i)
+			_swatches[i].text = lock_text if locked else ""
+			_swatches[i].tooltip_text = CosmeticStore.item_by_id(Unlocks.COSMETIC_COLORS[i]).get("name", "") if Unlocks.COSMETIC_COLORS.has(i) else ""
 	for i in _character_buttons.size():
 		var need := Unlocks.character_level(CharacterRig.SELECTABLE[i])
 		var locked := need > level

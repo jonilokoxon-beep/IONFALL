@@ -37,6 +37,13 @@ var _flag_bases: Array = []  ## CTF: the map's flag bases
 var _aim_assist := AimAssist.new()
 var audio := GameAudio.new()
 var hud: Hud
+var _was_out := false  ## battle royale: eliminated last frame
+var _zone_view: ToxicZoneView  ## battle royale only
+var _deploy_view: DeployView  ## battle royale only: helicopter, canopy, wind, readout
+var _deploy_seen: bool = false
+var _br_map: BrMap
+var _ui_layer: CanvasLayer
+var _zone_ground := 0.0
 var touch := TouchControls.new()
 
 var _visuals: Dictionary = {}  ## net id -> PlayerVisual
@@ -63,6 +70,8 @@ var _autopilot: WanderInput
 var _kill_feed: KillFeed
 var _scoreboard: MatchPanel
 var _results: MatchPanel
+var _br_results: BrResultsScreen
+var _inventory: InventoryPanel
 var _death_label: Label
 var _loadout_bar: HBoxContainer  ## primary choice while respawning (PLAN §2.6)
 ## The scoreboard on the pause menu, right of its buttons.
@@ -429,9 +438,12 @@ func _ensure_arms() -> void:
 	_arms_ready = true
 	_arms_color = color
 	view.set_character(CharacterRig.selectable_style(character), color)
+	view.set_weapon_camo(CosmeticInventory.equipped_id(Profile.data, "weapon"))
 
 
 func _game_mode() -> int:
+	if server == null and client == null:
+		return GameMode.FFA
 	return server.game_mode if server != null else client.game_mode
 
 
@@ -458,13 +470,64 @@ func _team_scores() -> PackedInt32Array:
 ## Whose eyes the match is seen through: our player, or the watched one
 ## while spectating (so hit markers, damage and the death cam follow them).
 func local_id() -> int:
-	if spectating():
+	if _pure_spectator():
 		return _spec_target
 	return client.local_id if client != null else ServerSession.LOCAL_PLAYER_ID
 
 
-func spectating() -> bool:
+## Watching without a player (joined as a spectator).
+func _pure_spectator() -> bool:
 	return (server != null and server.local_spectating) or (client != null and client.spectate)
+
+
+## Input is off from the moment we are eliminated until the match is over.
+func _track_elimination() -> void:
+	var out := _br_eliminated()
+	if out == _was_out:
+		return
+	_was_out = out
+	if not _paused:
+		input.enabled = not out and not _pure_spectator()
+		input.reset_held()
+		touch.release_all()
+
+
+## Watching because we were eliminated from a battle royale (the player still
+## exists; the camera follows someone alive until the match ends).
+func spectating() -> bool:
+	return _pure_spectator() or _br_eliminated()
+
+
+func _own_id() -> int:
+	return client.local_id if client != null else ServerSession.LOCAL_PLAYER_ID
+
+
+## True from our elimination until the match ends (results, next countdown).
+func _br_eliminated() -> bool:
+	if _game_mode() != GameMode.BR or _pure_spectator():
+		return false
+	if server != null:
+		var roster := server.br_roster
+		return roster != null and roster.state == BattleRoyaleRoster.State.ACTIVE \
+				and roster.alive_ids.has(ServerSession.LOCAL_PLAYER_ID) \
+				and not bool(roster.alive_ids[ServerSession.LOCAL_PLAYER_ID])
+	if client == null or client.latest_snapshot == null or client.zone.is_empty() or client.phase != MatchPhase.PLAYING:
+		return false
+	var own: PlayerSimState = client.latest_snapshot.owner_state
+	return own != null and not own.alive
+
+
+## A player worth watching: alive, and not us.
+func _watchable(id: int) -> bool:
+	if id == _own_id() and _br_eliminated():
+		return false
+	if server != null:
+		var p: SimPlayer = server.world.players.get(id)
+		return p != null and p.state.alive
+	if client == null or client.latest_snapshot == null:
+		return false
+	var e: NetEntity = client.latest_snapshot.entities.get(id)
+	return e != null and (e.flags & NetEntity.FLAG_ALIVE) != 0
 
 
 # --- Simulation (host / offline) ---
@@ -517,10 +580,12 @@ func _process(delta: float) -> void:
 		_render_host(delta)
 	else:
 		_watch_connection()
-		if client.is_predicting():
+		if client.is_predicting() and not _br_eliminated():
 			_render_client(delta)
-		elif client.spectate and client.latest_snapshot != null:
+		elif (client.spectate or _br_eliminated()) and client.latest_snapshot != null:
 			_render_client_spectator(delta)
+	_track_elimination()
+	_update_deploy(delta)
 	_update_blobs()
 	Diagnostics.time_section("visuals", t0)
 	t0 = Time.get_ticks_usec()
@@ -530,6 +595,52 @@ func _process(delta: float) -> void:
 	_update_banner()
 	_update_match_ui(delta)
 	Diagnostics.time_section("ui", t0)
+
+
+## Battle royale deployment: the helicopter, the chase camera while riding, the
+## canopy and the altitude readout. Runs after the player view was placed.
+static func _deploy_mode_of(s: PlayerSimState) -> String:
+	match s.move_state:
+		PlayerSimState.Move.TRANSPORT:
+			return "ride"
+		PlayerSimState.Move.FALL:
+			return "fall"
+		PlayerSimState.Move.GLIDE:
+			return "glide"
+	return ""
+
+
+func _update_deploy(delta: float) -> void:
+	if _deploy_view == null:
+		if _game_mode() != GameMode.BR or _ui_layer == null:
+			return
+		# The session (and so the mode) exists only after the UI was built.
+		_zone_view = ToxicZoneView.new()
+		add_child(_zone_view)
+		_deploy_view = DeployView.new()
+		add_child(_deploy_view)
+		pickups.set_rarity_glow(true)
+		_br_map = BrMap.new()
+		_br_map.bounds = Maps.bounds(config.map)
+		_br_map.landmarks = Maps.landmarks(config.map)
+		_ui_layer.add_child(_br_map)
+	var me := _local_player()
+	var state: PlayerSimState = me.state if me != null and not spectating() else null
+	var tick := (float(server.world.tick) + Engine.get_physics_interpolation_fraction()) if server != null \
+			else (client.clock.server_time() if client != null else 0.0)
+	var z := _zone_state()
+	touch.deploy_mode = "" if state == null else _deploy_mode_of(state)
+	if state != null and state.move_state == PlayerSimState.Move.TRANSPORT and not _deploy_seen:
+		_deploy_seen = true
+		input.look_yaw = state.yaw  # start looking along the flight
+		input.look_pitch = -0.12
+	elif state != null and not state.is_deploying():
+		_deploy_seen = false
+	_deploy_view.set_tick_hint(tick)
+	_deploy_view.update(z.get("heli", {}), tick, state, view, input.look_yaw, input.look_pitch, delta)
+	if _br_map != null and not z.is_empty():
+		var at := me.state.position if me != null else Vector3.ZERO
+		_br_map.update_state(at, me.state.yaw if me != null else 0.0, z, tick)
 
 
 ## Contact shadows under everyone shown, and under us, when realtime shadows
@@ -629,13 +740,14 @@ func _render_host(delta: float) -> void:
 		flag_visuals.sync(world.flags, _flag_bases, _flag_carrier_at)
 	_update_pickup_prompt(s, world.items)
 	hud.update_state(s, me.current_weapon(), world.scores.get(me.net_id, 0), s.respawn_tick - world.tick)
+	_inventory.update_state(s)
 
 
 ## Spectator mode: the watched player's own view (camera, weapon, HUD), with
 ## everyone else drawn as usual.
 func _render_spectator(delta: float) -> void:
 	var world := server.world
-	if not world.players.has(_spec_target):
+	if not world.players.has(_spec_target) or (_br_eliminated() and not _watchable(_spec_target)):
 		_cycle_spectator(1)
 		if not world.players.has(_spec_target):
 			return  # no one to watch yet
@@ -679,7 +791,7 @@ func _render_spectator(delta: float) -> void:
 func _render_client_spectator(delta: float) -> void:
 	var states := client.remote_states()
 	_remote_cache = states
-	if not states.has(_spec_target):
+	if not states.has(_spec_target) or (_br_eliminated() and not _watchable(_spec_target)):
 		_cycle_spectator(1)
 		if not states.has(_spec_target):
 			return  # no one to watch yet
@@ -735,6 +847,10 @@ func _cycle_spectator(step: int) -> void:
 	if ids.is_empty():
 		return
 	ids.sort()
+	if _br_eliminated():  # only the living are worth watching
+		ids = ids.filter(_watchable)
+		if ids.is_empty():
+			return
 	var i := ids.find(_spec_target)
 	_spec_target = ids[posmod(i + step, ids.size()) if i >= 0 else 0]
 	_death_cam = {}
@@ -844,6 +960,7 @@ func _render_client(delta: float) -> void:
 	shown.health = server_state.health
 	shown.alive = server_state.alive
 	shown.spawn_protection_ticks = server_state.spawn_protection_ticks
+	_inventory.update_state(shown)
 	hud.update_state(shown, me.current_weapon(), client.score_of(client.local_id),
 			ceili(server_state.respawn_tick - client.clock.server_time()))
 
@@ -1005,6 +1122,8 @@ func _update_objective() -> void:
 			hud.set_objective(tr("CTF_WE_HAVE_FLAG") % _display_name(enemy.carrier), GameMode.team_color(my_team))
 		else:
 			hud.set_objective(tr("CTF_GOAL"), UiStyle.TEXT_DIM)
+	elif mode == GameMode.BR:
+		_update_br_objective()
 	elif mode == GameMode.WAVES:
 		var w: Dictionary = {}
 		if server != null and server.waves != null:
@@ -1020,6 +1139,43 @@ func _update_objective() -> void:
 			hud.set_objective(tr("WAVES_NEXT") % [w.wave + 1, ceili(w.next / float(Sim.TICK_RATE))], UiStyle.ACCENT)
 	else:
 		hud.set_objective("")
+
+
+## The zone as this peer knows it: the host's own, or the latest snapshot's.
+func _zone_state() -> Dictionary:
+	if server != null:
+		return server.zone_snapshot()
+	return client.zone if client != null else {}
+
+
+## Battle royale objective line: survivors, the zone clock and, outside the
+## safe circle, how far the edge is.
+func _update_br_objective() -> void:
+	var z := _zone_state()
+	if z.is_empty():
+		hud.set_objective("")
+		return
+	var alive_text := tr("BR_ALIVE") % int(z.alive)
+	var me := _local_player()
+	var pos := Vector2.ZERO
+	var outside := false
+	var dist := 0.0
+	if me != null and me.state.alive:
+		pos = Vector2(me.state.position.x, me.state.position.z)
+		dist = pos.distance_to(Vector2(z.cx, z.cz)) - float(z.r)
+		outside = dist > 0.0
+	if outside:
+		hud.set_objective(tr("BR_OUTSIDE") % [alive_text, ceili(dist), int(z.dps)], UiStyle.WARN)
+		return
+	match int(z.phase):
+		BattleRoyaleDirector.Phase.WARNING:
+			hud.set_objective(tr("BR_WARNING") % [alive_text, int(z.left)], UiStyle.ACCENT)
+		BattleRoyaleDirector.Phase.SHRINKING:
+			hud.set_objective(tr("BR_SHRINKING") % [alive_text, int(z.left)], UiStyle.WARN)
+		BattleRoyaleDirector.Phase.HOLDING:
+			hud.set_objective(tr("BR_HOLDING") % [alive_text, int(z.left)], UiStyle.TEXT)
+		_:
+			hud.set_objective(alive_text, UiStyle.TEXT)
 
 
 func _flag_dropped(f: Variant) -> bool:
@@ -1039,6 +1195,8 @@ func _update_match_ui(delta: float) -> void:
 	# Co-op has no clock: the waves end it.
 	hud.set_timer(maxi(ceili((ends - now) / Sim.TICK_RATE), 0), playing and _game_mode() != GameMode.WAVES)
 	_update_objective()
+	if _zone_view != null:
+		_zone_view.show_zone(_zone_state() if _game_mode() == GameMode.BR else {}, _zone_ground)
 	var my_team := _team_of(local_id())
 	# Co-op shows the wave instead (_update_objective).
 	hud.set_teams(my_team, _team_scores() if my_team < 2 and _game_mode() != GameMode.WAVES else PackedInt32Array())
@@ -1065,7 +1223,7 @@ func _update_match_ui(delta: float) -> void:
 		_death_label.visible = true
 	else:
 		_death_label.visible = false
-	var choosing := dead and not _results.visible
+	var choosing := dead and not _results.visible and not _br_results.visible
 	input.keep_cursor = choosing
 	if choosing != _loadout_bar.visible:
 		_loadout_bar.visible = choosing
@@ -1074,7 +1232,12 @@ func _update_match_ui(delta: float) -> void:
 			# Firing when we died: that button's release may land on the
 			# loadout bar, so don't carry the held trigger into the respawn.
 			input.release_mouse()
-	_banner.visible = not _results.visible
+	_banner.visible = not _results.visible and not _br_results.visible
+	if _br_results.visible:
+		if phase != MatchPhase.POST_MATCH:
+			_br_results.visible = false
+		else:
+			_br_results.set_countdown(ceili(_results_until - _time))
 	# Results until the next match starts; the scoreboard while held.
 	if _results.visible:
 		if phase != MatchPhase.POST_MATCH:
@@ -1086,7 +1249,7 @@ func _update_match_ui(delta: float) -> void:
 	# Co-op waves has teams but no team score race (its progress is on the HUD).
 	var team_scores := _team_scores() if GameMode.is_team_mode(_game_mode()) and _game_mode() != GameMode.WAVES \
 			else PackedInt32Array()
-	if Input.is_action_pressed("scoreboard") and not _results.visible and not _paused:
+	if Input.is_action_pressed("scoreboard") and not _results.visible and not _br_results.visible and not _paused:
 		_scoreboard.show_scoreboard(_roster(), local_id(), subtitle, team_scores)
 	else:
 		_scoreboard.visible = false
@@ -1256,12 +1419,18 @@ func _handle_event(e: Dictionary) -> void:
 				_death_cam = {"pos": e.position + Vector3(0.0, 1.6, 0.0), "killer": e.killer,
 						"until": _time + DEATH_CAM_SECONDS, "suicide": e.suicide}
 		"results":
-			_results.show_results(e, -1 if spectating() else me)
+			var br_screen: bool = e.get("mode", GameMode.FFA) == GameMode.BR and not _pure_spectator()
+			if br_screen:
+				_br_results.show_results(e, me, BrResultsScreen.placement_of(e, me))
+				audio.play_ui("victory_sting" if e.winner == me else "defeat_sting")
+			else:
+				_results.show_results(e, -1 if _pure_spectator() else me)
 			_results_applied = true
 			_results.footer_extra = ""
-			if not spectating():  # watching earns nothing
+			if not _pure_spectator():  # watching earns nothing; an eliminated player still does
 				var gained := Profile.apply_results(e, me)
 				_results.show_xp(gained, Profile.data.xp())
+				_br_results.show_xp(gained, Profile.data.xp())
 			_results_until = _time + Balance.MODES.post_match_ticks / float(Sim.TICK_RATE)
 		"spawn":
 			if e.player == me:
@@ -1339,6 +1508,7 @@ func _build_ui() -> void:
 	var nameplates := Nameplates.new()
 	nameplates.visuals = _visuals
 	layer.add_child(nameplates)  # under the HUD
+	_ui_layer = layer
 	hud = HUD_SCENE.instantiate()
 	layer.add_child(hud)
 	hud.pause_requested.connect(_set_paused.bind(true))
@@ -1392,6 +1562,30 @@ func _build_ui() -> void:
 	layer.add_child(_scoreboard)
 	_results = MatchPanel.new()
 	layer.add_child(_results)
+	_br_results = BrResultsScreen.new()
+	_br_results.play_again.connect(func() -> void: _br_results.visible = false)
+	_br_results.main_menu.connect(_ask_leave)
+	_br_results.visibility_changed.connect(func() -> void:
+		input.keep_cursor = _br_results.visible
+		if not Platform.is_mobile() and not _paused:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _br_results.visible else Input.MOUSE_MODE_CAPTURED)
+	layer.add_child(_br_results)
+	_inventory = InventoryPanel.new()
+	_inventory.slot_chosen.connect(func(slot: int) -> void: input.select_slot(slot))
+	_inventory.visibility_changed.connect(func() -> void:
+		input.keep_cursor = _inventory.visible
+		if not Platform.is_mobile() and not _paused:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _inventory.visible else Input.MOUSE_MODE_CAPTURED)
+	layer.add_child(_inventory)
+	if Platform.is_mobile():
+		var bag := Button.new()
+		bag.text = tr("INV_BAG")
+		bag.focus_mode = Control.FOCUS_NONE
+		bag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		bag.position += Vector2(-250, 90)
+		bag.custom_minimum_size = Vector2(110, 56)
+		bag.pressed.connect(_inventory.toggle)
+		layer.add_child(bag)
 	touch.input = input
 	touch.hud_target = hud.touch_target
 	layer.add_child(touch)

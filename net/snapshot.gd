@@ -6,6 +6,15 @@ extends RefCounted
 
 const MAX_EVENTS := 8
 const MAX_ITEMS := 32
+
+
+## Item codes on the wire: a Weapons index, or 255 grenade / 254 shield cell / 253 medkit.
+static func item_to_wire(code: int) -> int:
+	return code if code >= 0 else 256 + code
+
+
+static func item_from_wire(wire: int) -> int:
+	return wire if wire < 253 else wire - 256
 ## `last_cmd_tick` before the server has processed any command from this client.
 const NO_COMMAND := 0xFFFFFFFF
 
@@ -25,6 +34,9 @@ var spot_ticks := PackedInt32Array()  ## per pickup spot: ticks until it respawn
 var flags: Array = []
 ## Co-op waves: {wave, fighting, left (bots standing), next (ticks to the next wave)}; {} otherwise.
 var wave: Dictionary = {}
+## Battle royale zone: {phase (BattleRoyaleDirector.Phase), index, alive, left (seconds to the
+## next change), dps, cx, cz, r (current circle), tcx, tcz, tr (next circle)}; {} otherwise.
+var zone: Dictionary = {}
 var events: Array[Dictionary] = []
 
 
@@ -43,7 +55,7 @@ func encode(baseline: Dictionary, events_bytes: Array[PackedByteArray]) -> Packe
 	w.u8(mini(items.size(), MAX_ITEMS))
 	for i in mini(items.size(), MAX_ITEMS):
 		var it: Dictionary = items[i]
-		w.u16(it.id).u8(255 if it.weapon < 0 else it.weapon).pos(it.position)
+		w.u16(it.id).u8(Snapshot.item_to_wire(it.weapon)).pos(it.position)
 	w.u8(spot_ticks.size())
 	for t in spot_ticks:
 		w.u16(mini(t, 65535))
@@ -54,6 +66,14 @@ func encode(baseline: Dictionary, events_bytes: Array[PackedByteArray]) -> Packe
 	w.u8(1 if not wave.is_empty() else 0)
 	if not wave.is_empty():
 		w.u8(mini(wave.wave, 255)).u8(1 if wave.fighting else 0).u8(mini(wave.left, 255)).u16(mini(wave.next, 65535))
+	w.u8(1 if not zone.is_empty() else 0)
+	if not zone.is_empty():
+		w.u8(zone.phase).u8(mini(zone.index + 1, 255)).u8(mini(zone.alive, 255)).u16(mini(zone.left, 65535)) \
+				.u8(mini(int(zone.dps), 255)).f32(zone.cx).f32(zone.cz).f32(zone.r).f32(zone.tcx).f32(zone.tcz).f32(zone.tr)
+		var heli: Dictionary = zone.get("heli", {})
+		w.u8(1 if not heli.is_empty() else 0)
+		if not heli.is_empty():
+			w.f32(heli.fx).f32(heli.fz).f32(heli.tx).f32(heli.tz).u32(heli.t0).u32(heli.t1).f32(heli.cx).f32(heli.cz).f32(heli.wr)
 	w.u8(events_bytes.size())
 	for b in events_bytes:
 		w.bytes(b)
@@ -101,7 +121,7 @@ static func decode(data: PackedByteArray, baselines: Dictionary) -> Snapshot:
 	for i in ni:
 		var item_id := r.u16()
 		var wi := r.u8()
-		s.items.append({"id": item_id, "weapon": -1 if wi == 255 else wi, "position": r.pos()})
+		s.items.append({"id": item_id, "weapon": Snapshot.item_from_wire(wi), "position": r.pos()})
 	var ns := r.u8()
 	if ns > MAX_ITEMS:
 		return null
@@ -115,6 +135,12 @@ static func decode(data: PackedByteArray, baselines: Dictionary) -> Snapshot:
 		s.flags.append({"team": r.u8(), "carrier": r.u16(), "position": r.pos(), "return_ticks": r.u16()})
 	if r.u8() == 1:
 		s.wave = {"wave": r.u8(), "fighting": r.u8() == 1, "left": r.u8(), "next": r.u16()}
+	if r.u8() == 1:
+		s.zone = {"phase": r.u8(), "index": r.u8() - 1, "alive": r.u8(), "left": r.u16(), "dps": r.u8(),
+				"cx": r.f32(), "cz": r.f32(), "r": r.f32(), "tcx": r.f32(), "tcz": r.f32(), "tr": r.f32(), "heli": {}}
+		if r.u8() == 1:
+			s.zone.heli = {"fx": r.f32(), "fz": r.f32(), "tx": r.f32(), "tz": r.f32(), "t0": r.u32(), "t1": r.u32(),
+					"cx": r.f32(), "cz": r.f32(), "wr": r.f32()}
 	var ne := r.u8()
 	if ne > MAX_EVENTS:
 		return null
@@ -167,7 +193,7 @@ static func read_owner(r: Wire.Reader) -> PlayerSimState:
 	s.weapon_slot = r.u8()
 	s.switch_ticks = r.u8()
 	var n := r.u8()
-	if n > 8 or s.move_state > PlayerSimState.Move.DEAD or s.stance > PlayerSimState.Stance.SLIDE:
+	if n > 8 or s.move_state > PlayerSimState.Move.GLIDE or s.stance > PlayerSimState.Stance.SLIDE:
 		r.ok = false
 		return s
 	# Packed arrays are value types: resize each field directly.

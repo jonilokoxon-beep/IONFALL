@@ -68,6 +68,7 @@ var items: Array = []  ## latest snapshot's floor items {id, weapon, position}
 var spot_ticks := PackedInt32Array()
 var flags: Array = []  ## CTF: latest snapshot's flags (Snapshot.flags)
 var wave: Dictionary = {}  ## co-op: latest snapshot's wave status (Snapshot.wave)
+var zone: Dictionary = {}  ## battle royale: latest snapshot's toxic zone (Snapshot.zone)
 
 # Metrics
 var corrections: int = 0
@@ -392,6 +393,7 @@ func _on_snapshot(data: PackedByteArray) -> void:
 	spot_ticks = snap.spot_ticks
 	flags = snap.flags
 	wave = snap.wave
+	zone = snap.zone
 	_events.append_array(snap.events)
 	# Time dilation (PLAN §3.3.2): run up to 5% faster or slower to keep the
 	# server's command buffer at its target, instead of hard resyncs.

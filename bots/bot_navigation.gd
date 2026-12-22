@@ -33,6 +33,14 @@ var _space: PhysicsDirectSpaceState3D
 ## Bakes from the colliders under `gameplay` and generates traversal links.
 ## Call after the map's bodies are in the physics space (one physics frame).
 func build(gameplay: Node3D) -> void:
+	_goal_area = Rect2()
+	if gameplay.has_method("spawn_points"):
+		var spawns: Array = gameplay.spawn_points()
+		if not spawns.is_empty():
+			_goal_area = Rect2(Vector2(spawns[0].origin.x, spawns[0].origin.z), Vector2.ZERO)
+			for t: Transform3D in spawns:
+				_goal_area = _goal_area.expand(Vector2(t.origin.x, t.origin.z))
+			_goal_area = _goal_area.grow(15.0)
 	navmesh.agent_radius = AGENT_RADIUS
 	navmesh.agent_height = AGENT_HEIGHT
 	navmesh.agent_max_climb = AGENT_CLIMB
@@ -114,8 +122,20 @@ func path(from: Vector3, to: Vector3) -> Array:
 	return out
 
 
+## Random spot to walk to. The baked mesh also covers cliff tops and other
+## islands nobody can reach; goals there make path queries fail, so anything
+## higher than MAX_GOAL_Y is rejected.
+const MAX_GOAL_Y := 24.0
+var _goal_area := Rect2()  ## spawn bounds plus a margin: goals outside it are rejected
+
+
 func random_point() -> Vector3:
-	return NavigationServer3D.map_get_random_point(map(), 1, true)
+	var p := NavigationServer3D.map_get_random_point(map(), 1, true)
+	for i in 24:
+		if p.y <= MAX_GOAL_Y and (_goal_area.size == Vector2.ZERO or _goal_area.has_point(Vector2(p.x, p.z))):
+			break
+		p = NavigationServer3D.map_get_random_point(map(), 1, true)
+	return p
 
 
 func closest_point(p: Vector3) -> Vector3:

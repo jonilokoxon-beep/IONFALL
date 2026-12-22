@@ -1,15 +1,16 @@
 keys,en
-MENU_TITLE,IONFALL
+MENU_TITLE,VANTAFRONT
 MENU_PLAY,Play
 MENU_HOST,Host Game
 MENU_JOIN,Join Game
 MENU_SETTINGS,Settings
 MENU_QUIT,Quit
-QUIT_CONFIRM,Quit IONFALL?
+QUIT_CONFIRM,Quit VANTAFRONT?
 MENU_COMING_SOON,Coming in a later milestone
 MENU_PROFILE_NOT_SAVED,Your profile won't be saved on this device
 HUD_SCORE,Score %d
 HUD_RESPAWN_IN,Respawning in %d
+HUD_ELIMINATED,Eliminated
 HUD_RELOADING,Reloading
 HUD_SPAWN_PROTECTED,Spawn protection
 PAUSE_TITLE,Paused
@@ -99,7 +100,7 @@ ABOUT_CREDIT_ENVIRONMENT,"Station environment, astronauts, animations"
 ABOUT_CREDIT_FONTS,Fonts
 ABOUT_CREDIT_ENGINE,Engine
 ABOUT_CREDIT_ONLINE,Online play
-ABOUT_LICENSE,"IONFALL is open source under the MIT License. Third-party assets keep their own licenses; the full list and license texts are in the source repository (art/ASSETS.csv, licenses/)."
+ABOUT_LICENSE,"VANTAFRONT is open source under the MIT License. Third-party assets keep their own licenses; the full list and license texts are in the source repository (art/ASSETS.csv, licenses/)."
 ABOUT_SOURCE,Source code and licenses
 SETTINGS_PRESS_KEY,Press a key… (Esc cancels)
 SETTINGS_RESET_KEYS,Reset to defaults
@@ -129,14 +130,14 @@ SETTING_CAPTIONS,Captions for important sounds
 SETTING_SHOW_STATS,Show FPS and latency
 SETTING_UPDATES_CHECK,Check for updates at launch
 UPDATE_TITLE,Update available
-UPDATE_BODY,"IONFALL %s is out (you have %s). Players need the same version to play together."
+UPDATE_BODY,"VANTAFRONT %s is out (you have %s). Players need the same version to play together."
 UPDATE_NOW,Update now
 UPDATE_LATER,Later
 UPDATE_CANCEL,Cancel
-UPDATE_DOWNLOADING,Downloading IONFALL %s… %d%%
-UPDATE_INSTALLING,Installing IONFALL %s: the game restarts in a moment.
+UPDATE_DOWNLOADING,Downloading VANTAFRONT %s… %d%%
+UPDATE_INSTALLING,Installing VANTAFRONT %s: the game restarts in a moment.
 UPDATE_BROWSER,The download opens in your browser: install it from there.
-UPDATE_AVAILABLE,IONFALL %s is available.
+UPDATE_AVAILABLE,VANTAFRONT %s is available.
 UPDATE_BUTTON,Update
 UPDATE_FAILED,Update failed: %s
 UPDATE_RETRY,Try again
@@ -166,8 +167,8 @@ MAP_SPIRE,Halcyon Spire
 MAP_FOUNDRY,Vesper Foundry
 MENU_MAP,"Map: %s  ›"
 MAP_TEST_ARENA,Test Arena
-MENU_TAGLINE,Arena combat · LAN & online · Cross-play
-MENU_TAGLINE_WEB,Arena combat · Practice against bots · Join LAN games · Get the desktop or Android app to host and play online
+MENU_TAGLINE,DEPLOY INTO THE FRONTLINE · SCI-FI COMBAT · FIGHT TO SURVIVE
+MENU_TAGLINE_WEB,ENTER THE BATTLEFIELD · TRAIN AGAINST BOTS · JOIN THE FIGHT
 MENU_XP_PROGRESS,Level %d · %d / %d XP
 HUD_RESPAWN_LABEL,Respawning in
 PROFILE_TILE_VS_PLAYERS,Vs players K / D / A
@@ -196,6 +197,16 @@ SETTING_VALUE_MSAA_2X,MSAA 2×
 SETTING_VALUE_MSAA_4X,MSAA 4×
 PROFILE_TAB_CUSTOMIZE,Customise
 PROFILE_TAB_STATS,Stats
+PROFILE_TAB_MISSIONS,Missions
+MENU_MISSIONS,Missions
+MENU_STORE,Store
+MISSIONS_PASS_LEVEL,Pass level
+MISSIONS_LOCAL_NOTE,"Progress counts matches played after each period began. Rewards are pass XP for cosmetic rewards only; this is stored on your device (offline play)."
+MISSIONS_DAILY,Daily
+MISSIONS_WEEKLY,Weekly
+MISSIONS_SEASON,Season
+MISSIONS_CLAIM,Claim
+MISSIONS_CLAIMED,Claimed
 CUSTOMIZE_CALLSIGN,Callsign
 CUSTOMIZE_COLOR,Colour
 CUSTOMIZE_AUTO,Auto
@@ -219,6 +230,12 @@ MODE_FFA,Free-for-all
 MODE_TDM,Team Deathmatch
 MODE_CTF,Capture the Flag
 MODE_WAVES,Co-op Waves
+MODE_BR,Battle Royale
+BR_ALIVE,%d alive
+BR_WARNING,"%s  -  Toxic Collapse in %d s"
+BR_SHRINKING,"%s  -  zone closing, %d s"
+BR_HOLDING,"%s  -  zone holds %d s"
+BR_OUTSIDE,"%s  -  TOXIC ZONE: %d m to safety (%d dmg/s)"
 MODE_TDM_SHORT,Team DM
 MODE_CTF_SHORT,CTF
 CTF_GOAL,Take the enemy flag to your base
@@ -261,6 +278,7 @@ SETTING_VALUE_HARD,Hard
 SETTING_VALUE_INSANE,Insane
 RESULTS_UNLOCKED,Unlocked: %s
 CUSTOMIZE_LOCKED,Level %d
+CUSTOMIZE_LOCKED_SKIN,Skin
 UNLOCK_COLOR_5,Crimson
 UNLOCK_COLOR_6,Gold
 UNLOCK_COLOR_7,Magenta
@@ -286,7 +304,7 @@ NET_ONLINE_ERROR,Online play failed (%s)
 NET_ONLINE_NOT_FOUND,No online game with code %s
 NET_ONLINE_JOINING,Joining online game %s…
 PAUSE_INVITE_CODE,Invite code
-NET_ONLINE_VERSION,That game runs a different version of IONFALL
+NET_ONLINE_VERSION,That game runs a different version of VANTAFRONT
 MENU_SINGLE_PLAYER,Single Player
 MENU_START,Start
 MENU_WATCH,Watch
@@ -382,3 +400,44 @@ TIP_POWER,The Rail Sniper and Arc Launcher are power weapons: find them on the m
 TIP_GRENADE,A frag grenade flushes enemies out of cover.
 TIP_CTF,"In Capture the Flag, three captures win."
 TIP_BOTS,Bots fill empty places. Pick their number and difficulty next to the map.
+
+MAP_RED_CANYON,RED CANYON
+MAP_RED_CANYON_BLURB,Open desert battlefield with canyon ridges and long sightlines
+MAP_CINDER_BASIN,CINDER BASIN
+MAP_CINDER_BASIN_BLURB,Battle royale basin: a city, two bases, a river and a basalt mountain
+DEPLOY_RIDING,"HELICOPTER  -  altitude %d m  -  %d km/h"
+DEPLOY_JUMP_NOW,Over the battlefield: JUMP to deploy
+DEPLOY_WAIT_WINDOW,Approaching the drop zone... you are dropped automatically at the edge
+DEPLOY_AIR,"Altitude %d m  -  descent %d km/h  -  speed %d km/h"
+DEPLOY_OPEN_CHUTE,SPRINT to dive  -  JUMP to open the canopy (it opens by itself near the ground)
+DEPLOY_GLIDING,Canopy open  -  steer to your landing spot
+POI_MERIDIAN,Meridian Row
+POI_DUSTWATER,Dustwater
+POI_BASALT,Basalt Mountain
+POI_FORT_VANTA,Fort Vanta
+POI_KESSLER,Kessler Works
+POI_RUSTPORT,Rustport
+POI_RIDGE_NE,East Ridge
+POI_RIDGE_SW,West Ridge
+MAP_TOGGLE_HINT,M: map
+BR_VICTORY,Winner winner - last one standing
+BR_ELIMINATED,Eliminated - #%d
+BR_PLACED,You placed %d of %d
+BR_VICTORY_BIG,VICTORY
+BR_DEFEAT_BIG,ELIMINATED
+BR_PLAY_AGAIN,Play next match
+BR_MAIN_MENU,Main menu
+BR_STAT_KILLS,Eliminations
+BR_STAT_DAMAGE,Damage dealt
+BR_STAT_ACCURACY,Accuracy
+BR_STAT_STREAK,Best streak
+INV_TITLE,INVENTORY
+INV_HINT,"Click a weapon to equip it. Shield Cells and Medkits are used when picked up."
+INV_GRENADES,Grenades: %d
+INV_SHIELD,Shield: %d / %d
+INV_HEALTH,Health: %d / %d
+INV_BAG,BAG
+POI_HANGAR,Hangar Nine
+POI_BUNKER,Command Bunker
+TOUCH_DROP,DROP
+TOUCH_CHUTE,CHUTE

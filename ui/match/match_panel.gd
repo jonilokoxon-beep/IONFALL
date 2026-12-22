@@ -120,6 +120,22 @@ func show_results(results: Dictionary, local_id: int) -> void:
 		title.text = (tr("WAVES_VICTORY") % Balance.MODES.wave_count if won else tr("WAVES_DEFEAT") % (cleared + 1)).to_upper()
 		title.add_theme_color_override("font_color", UiStyle.ACCENT if won else UiStyle.WARN)
 		footer.text = ""
+	if results.get("mode", GameMode.FFA) == GameMode.BR:  # placement, not kills, decides it
+		var scores := []
+		for q: Dictionary in results.players:
+			scores.append(q.score)
+		scores.sort()
+		scores.reverse()
+		var my_score: int = -1
+		for q: Dictionary in results.players:
+			if q.id == local_id:
+				my_score = q.score
+		var place := scores.find(my_score) + 1
+		if place > 0:
+			var won: bool = results.winner == local_id
+			title.text = (tr("BR_VICTORY") if won else tr("BR_ELIMINATED") % place).to_upper()
+			title.add_theme_color_override("font_color", UiStyle.ACCENT if won else UiStyle.WARN)
+			footer.text = tr("BR_PLACED") % [place, results.players.size()]
 	visible = true
 
 

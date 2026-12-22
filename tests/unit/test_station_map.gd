@@ -28,8 +28,6 @@ func test_presentation_is_built_from_the_current_layout() -> void:
 		if state.get_node_property_name(0, i) == "metadata/layout_hash":
 			built = state.get_node_property_value(0, i)
 	assert_eq(built, StationLayout.layout_hash(), "rebuild with tools/build_station.sh after layout changes")
-
-
 func test_presentation_has_a_baked_lightmap() -> void:
 	var p := Maps.presentation("station")
 	var lm: LightmapGI = p.find_children("*", "LightmapGI", true, false)[0]

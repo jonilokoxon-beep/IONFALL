@@ -84,6 +84,9 @@ var _scope_zoom: float = 1.0
 var _scope_overlay: bool = false
 
 
+var _camo := ""
+
+
 func _ready() -> void:
 	_base_fov = float(Settings.get_value("video", "fov"))
 	camera.fov = _base_fov
@@ -198,6 +201,13 @@ func kick(strength: float = 1.0) -> void:
 			* (0.55 if Settings.get_value("accessibility", "reduce_flashes") == true else 1.0)
 
 
+## Equipped weapon camo (cosmetic id, "" for none) on every weapon model.
+func set_weapon_camo(id: String) -> void:
+	_camo = id
+	for m: Node3D in _models.values():
+		CosmeticLook.apply_camo(m, id)
+
+
 func _show_weapon(id: StringName) -> void:
 	if id == _current_id:
 		return
@@ -209,6 +219,7 @@ func _show_weapon(id: StringName) -> void:
 		if m == null:
 			return
 		m.scale = Vector3.ONE * WEAPON_SCALE * VIEW_DEPTH
+		CosmeticLook.apply_camo(m, _camo)
 		_viewmodel.add_child(m)
 		_models[id] = m
 	var model: Node3D = _models[id]
@@ -230,6 +241,11 @@ func set_scope(weapon: WeaponData) -> void:
 ## Whether the full-screen scope overlay should show (sniper, mostly in).
 func scope_overlay_visible() -> bool:
 	return _scope_overlay and scope_amount > 0.6
+
+
+## Hides the hands and weapon (helicopter ride, free fall, canopy).
+func set_viewmodel_visible(on: bool) -> void:
+	_viewmodel.visible = on
 
 
 func update_view(feet: Vector3, eye_height: float, yaw: float, pitch: float, s: PlayerSimState, weapon: WeaponData, delta: float) -> void:
@@ -265,6 +281,8 @@ func update_view(feet: Vector3, eye_height: float, yaw: float, pitch: float, s: 
 		fov_target = SLIDE_FOV
 	elif s.sprinting:
 		fov_target = SPRINT_FOV
+	elif s.move_state == PlayerSimState.Move.FALL:
+		fov_target = SPRINT_FOV * 2.0
 	_fov_extra = lerpf(_fov_extra, fov_target * (0.5 + 0.5 * shake), minf(1.0, delta * 6.0))
 	scope_amount = move_toward(scope_amount, 1.0 if _scope_target and s.alive else 0.0, delta / SCOPE_TIME)
 	var zoom := lerpf(1.0, _scope_zoom, scope_amount)

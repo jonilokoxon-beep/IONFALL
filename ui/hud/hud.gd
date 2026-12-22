@@ -512,6 +512,9 @@ func _draw_weapon() -> void:
 func _draw_respawn(c: Vector2) -> void:
 	var s := _scale
 	var secs := ceili(_respawn_ticks / float(Sim.TICK_RATE))
+	if _respawn_ticks >= GameMode.NEVER_RESPAWN / 2:  # battle royale: out for good
+		_text(c + Vector2(0, 90 * s), tr("HUD_ELIMINATED").to_upper(), 36, UiStyle.WARN, HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
+		return
 	if secs > 3600:  # co-op: back when the wave is cleared, not on a timer
 		_text(c + Vector2(0, 90 * s), tr("HUD_WAVE_WAIT").to_upper(), 20, UiStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		return

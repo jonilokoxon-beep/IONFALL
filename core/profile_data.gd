@@ -15,6 +15,9 @@ const XP_ASSIST := 5
 const XP_PER_10_SECONDS := 1
 const XP_WIN := 100
 const XP_COMPLETE := 30
+## Battle royale: 10 XP per place inside the top 10 (1st = 100), on top of the win bonus.
+const XP_BR_TOP := 10
+const XP_BR_PER_PLACE := 10
 
 ## Migrations: version N -> N + 1. Add one function per schema change and a
 ## fixture in tests/fixtures/profile_vN.json (tests load every fixture).
@@ -32,6 +35,7 @@ static func fresh() -> ProfileData:
 		"stats": _empty_stats(),
 		"applied_results": [],
 		"unconfirmed_results": 0,
+		"cosmetics": {"owned": [], "equipped": {}},
 	}
 	return p
 
@@ -117,6 +121,19 @@ func _normalize() -> void:
 	data.xp = int(data.get("xp", 0))
 	data.unconfirmed_results = int(data.get("unconfirmed_results", 0))
 	data.applied_results = Array(data.get("applied_results", []))
+	var cosmetics: Dictionary = data.get("cosmetics", {})
+	cosmetics["owned"] = Array(cosmetics.get("owned", []))
+	cosmetics["equipped"] = Dictionary(cosmetics.get("equipped", {}))
+	data.cosmetics = CosmeticInventory.sanitize_data(cosmetics)
+	data.season_xp = maxi(int(data.get("season_xp", 0)), 0)
+	var missions: Dictionary = data.get("missions", {})
+	for id in missions.keys():
+		var e: Variant = missions[id]
+		if typeof(e) != TYPE_DICTIONARY or Missions.mission_by_id(str(id)).is_empty():
+			missions.erase(id)
+		else:
+			missions[id] = {"period": str(e.get("period", "")), "start": int(e.get("start", 0)), "claimed": bool(e.get("claimed", false))}
+	data.missions = missions
 
 
 # --- Progress ---
@@ -153,6 +170,13 @@ static func xp_for(row: Dictionary, won: bool, completed: bool, humans: int) -> 
 	return xp
 
 
+## Placement bonus of a battle royale (`rank` 1 = winner; 0 or below = no row).
+static func br_placement_xp(rank: int) -> int:
+	if rank < 1 or rank > XP_BR_TOP:
+		return 0
+	return (XP_BR_TOP + 1 - rank) * XP_BR_PER_PLACE
+
+
 ## Applies one match's results for `player_id`. Returns the XP gained, or -1
 ## if this result id was already applied (idempotent).
 @warning_ignore("integer_division")
@@ -168,6 +192,8 @@ func apply_results(results: Dictionary, player_id: int, completed: bool = true, 
 	var won: bool = completed and (results.winner == player_id
 			or (results.get("winner_team", GameMode.NO_TEAM) != GameMode.NO_TEAM and row.get("team", -1) == results.winner_team))
 	var gained := xp_for(row, won, completed, results.humans)
+	if completed and int(results.get("mode", GameMode.FFA)) == GameMode.BR:
+		gained += br_placement_xp(results.players.find(row) + 1)
 	var s: Dictionary = data.stats
 	s.vs_players.kills += row.kills - row.kills_vs_bots
 	s.vs_bots.kills += row.kills_vs_bots
