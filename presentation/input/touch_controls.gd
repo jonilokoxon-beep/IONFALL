@@ -43,6 +43,14 @@ var scope_on: bool = false:
 ## Taps that miss every button go here first (Hud.touch_target): returns
 ## "slot:N", "reload" or "".
 var hud_target: Callable
+## Battle royale deployment: "" (normal), "ride", "fall" or "glide". The jump
+## button then says what it does (DROP / CHUTE) and a dive hint sits by the stick.
+var deploy_mode: String = "":
+	set(v):
+		if v != deploy_mode:
+			deploy_mode = v
+			queue_redraw()
+
 ## The interact button shows only while something can be picked up.
 var show_interact: bool = false:
 	set(v):
@@ -332,6 +340,16 @@ func _draw() -> void:
 		_icon(b.id, center, r * (0.5 if b.id == "fire" else 0.66), Color(1, 1, 1, 0.95 if pressed else 0.88))
 		if editing and b.id == selected:
 			draw_arc(center, r + 8.0, 0.0, TAU, 48, UiStyle.WARN, 3.0)
+		if b.id == "jump" and not deploy_mode.is_empty() and not editing:
+			var cap := deploy_caption()
+			var pulse := 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.008)
+			draw_arc(center, r + 7.0, 0.0, TAU, 48, Color(UiStyle.WARN, pulse), 4.0)
+			var font := ThemeDB.fallback_font
+			var size := int(maxf(18.0, r * 0.42))
+			var w := font.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			draw_string(font, center + Vector2(-w * 0.5, r + size + 10.0), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1, 1, 1, 0.95))
+	if not deploy_mode.is_empty() and not editing:
+		queue_redraw()  # keeps the pulse going
 	var moving := false
 	for f in _fingers.values():
 		if f.kind == Kind.MOVE:
@@ -353,6 +371,18 @@ func _draw() -> void:
 		draw_arc(hint, JOYSTICK_RADIUS * 0.8 + 7.0, -PI * 0.5 - 0.3, -PI * 0.5 + 0.3, 12, Color(UiStyle.WARN, 0.45), 3.0)
 		draw_circle(hint, 30.0, Color(UiStyle.ACCENT, 0.18))
 		draw_arc(hint, 30.0, 0.0, TAU, 32, Color(1, 1, 1, 0.35), 1.5)
+
+
+## What the jump button does right now during a battle royale deployment.
+func deploy_caption() -> String:
+	match deploy_mode:
+		"ride":
+			return tr("TOUCH_DROP")
+		"fall":
+			return tr("TOUCH_CHUTE")
+		"glide":
+			return ""
+	return ""
 
 
 ## Icons that picture the action, so buttons read without text: white

@@ -599,6 +599,17 @@ func _process(delta: float) -> void:
 
 ## Battle royale deployment: the helicopter, the chase camera while riding, the
 ## canopy and the altitude readout. Runs after the player view was placed.
+static func _deploy_mode_of(s: PlayerSimState) -> String:
+	match s.move_state:
+		PlayerSimState.Move.TRANSPORT:
+			return "ride"
+		PlayerSimState.Move.FALL:
+			return "fall"
+		PlayerSimState.Move.GLIDE:
+			return "glide"
+	return ""
+
+
 func _update_deploy(delta: float) -> void:
 	if _deploy_view == null:
 		if _game_mode() != GameMode.BR or _ui_layer == null:
@@ -618,6 +629,7 @@ func _update_deploy(delta: float) -> void:
 	var tick := (float(server.world.tick) + Engine.get_physics_interpolation_fraction()) if server != null \
 			else (client.clock.server_time() if client != null else 0.0)
 	var z := _zone_state()
+	touch.deploy_mode = "" if state == null else _deploy_mode_of(state)
 	if state != null and state.move_state == PlayerSimState.Move.TRANSPORT and not _deploy_seen:
 		_deploy_seen = true
 		input.look_yaw = state.yaw  # start looking along the flight

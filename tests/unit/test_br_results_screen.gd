@@ -1,4 +1,5 @@
 extends GutTest
+const MatchScript := preload("res://game/match.gd")
 ## The full-screen battle royale result: winner/eliminated title, placement and
 ## the local player's real numbers.
 
@@ -40,3 +41,22 @@ func test_victory_and_buttons() -> void:
 	assert_signal_emitted(s, "play_again")
 	s.set_countdown(7)
 	assert_true(s._footer.text.contains("7"))
+
+
+func test_touch_buttons_follow_the_deployment_state() -> void:
+	assert_eq(MatchScript._deploy_mode_of(_state(PlayerSimState.Move.TRANSPORT)), "ride")
+	assert_eq(MatchScript._deploy_mode_of(_state(PlayerSimState.Move.FALL)), "fall")
+	assert_eq(MatchScript._deploy_mode_of(_state(PlayerSimState.Move.GLIDE)), "glide")
+	assert_eq(MatchScript._deploy_mode_of(_state(PlayerSimState.Move.GROUND)), "")
+	var t := TouchControls.new()
+	add_child_autofree(t)
+	t.deploy_mode = "ride"
+	assert_eq(t.deploy_caption(), tr("TOUCH_DROP"))
+	t.deploy_mode = "fall"
+	assert_eq(t.deploy_caption(), tr("TOUCH_CHUTE"))
+
+
+func _state(m: int) -> PlayerSimState:
+	var s := PlayerSimState.new()
+	s.move_state = m
+	return s
