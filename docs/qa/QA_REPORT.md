@@ -44,3 +44,15 @@ Automated suite at this point: 445 GUT tests.
 - Visual quality of CINDER BASIN is box-based architecture with kit props; it is not final art.
 - Not done: Android touch layout during the ride (existing jump button is used), inventory/armour screens, ammo types, vehicles, season pass screen, backend/payments, performance numbers on Windows/Android, a dedicated BR results screen (the generic panel shows the placement title and footer). HUD already shows weapon slots, ammo, shield, health and grenades; there is no separate inventory screen or armour item (the Shield Cell refills shield).
 - Builds: see CI artifacts; neither the Windows `.exe` nor the APK has been run.
+
+
+## Update 2026-12-21 (visual/content round)
+
+Implemented and tested:
+- `BrResultsScreen`: full-screen VICTORY / ELIMINATED with placement, the local player's kills, damage, accuracy and best streak, XP bar, countdown, "Play next match" and "Main menu" buttons (3 unit tests + software-rendered screenshots of both states).
+- `InventoryPanel` (I key; BAG button on touch): live weapon slots with magazine/reserve, grenades, shield, health; clicking a slot equips it (2 unit tests). Not implemented, because the simulation has no such thing: drop/discard, carried consumables (Shield Cells and Medkits are consumed on pickup), a separate armour item.
+- CINDER BASIN dressing (`CinderBasinDressing`, visual only, not in collision or navigation): glass panes on full-height walls, road centre lines, street lamps, 90 burnt trees (instanced), triplanar grain + bump on walls/roofs/metal. Test checks trees never sit inside collision and are deterministic. Software-rendered before/after street screenshots only.
+- Victory/defeat stings at BR results.
+- Suite: 451 tests, all passing (run twice); layer check OK.
+
+Still NOT done (no work was possible or it was not started): new building architecture/interiors beyond the existing layout, LOD, new character models/animations, skins on weapons in the viewmodel, 3D lobby scene and character presentation, store preview, season pass UI, Android ride-specific touch controls (only the existing JUMP button and the BAG button), lobby/results music, any run on real Windows/Android hardware.
